@@ -86,7 +86,7 @@ export function AgentsPage() {
             return { id, title, ...meta };
           })
           .filter(Boolean) as AgentTemplate[];
-        if (templates.length) setVisibleTemplates(templates);
+        setVisibleTemplates(templates);
       })
       .catch(() => {}); // при ошибке — оставляем фоллбэк
   }, [isPro, token]);

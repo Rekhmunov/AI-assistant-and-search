@@ -42,6 +42,10 @@ async def create_agent_thread_endpoint(
 ):
     require_agent_eligible(user)
     template = (body.template if body else None) or None
+    if template:
+        visibility = await get_template_visibility(db, await get_redis())
+        if not is_template_visible_for_user(visibility, template, user.id):
+            raise HTTPException(status_code=403, detail="Этот агент сейчас недоступен")
 
     # Защита от дубликата: если ассистент уже активен — редиректим на него
     if template == "assistant":

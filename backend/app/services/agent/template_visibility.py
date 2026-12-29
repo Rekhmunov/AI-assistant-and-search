@@ -44,7 +44,7 @@ async def get_template_visibility(
     for tid, cfg in data.items():
         if tid in ALL_TEMPLATES and isinstance(cfg, dict):
             mode = str(cfg.get("mode") or "all")
-            if mode not in ("all", "users"):
+            if mode not in ("all", "users", "hidden"):
                 mode = "all"
             # Поддерживаем как UUID-строки (новый формат), так и int (legacy)
             user_ids = [str(x) for x in (cfg.get("user_ids") or []) if x]
@@ -63,8 +63,8 @@ async def set_template_visibility(
     """Обновляет настройки видимости одного шаблона."""
     if template_id not in ALL_TEMPLATES:
         raise ValueError(f"Unknown template: {template_id}")
-    if mode not in ("all", "users"):
-        raise ValueError("mode must be 'all' or 'users'")
+    if mode not in ("all", "users", "hidden"):
+        raise ValueError("mode must be 'all', 'users' or 'hidden'")
 
     current = await get_template_visibility(db, redis_client)
     current[template_id] = {"mode": mode, "user_ids": user_ids}
@@ -78,6 +78,9 @@ def is_template_visible_for_user(
 ) -> bool:
     """Проверяет, виден ли шаблон конкретному пользователю (user_id — UUID или str)."""
     cfg = visibility.get(template_id, {"mode": "all", "user_ids": []})
-    if cfg.get("mode") == "all":
+    mode = cfg.get("mode")
+    if mode == "hidden":
+        return False
+    if mode == "all":
         return True
     return str(user_id) in [str(uid) for uid in (cfg.get("user_ids") or [])]

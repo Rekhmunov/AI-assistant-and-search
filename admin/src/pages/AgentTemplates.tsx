@@ -5,7 +5,7 @@ import { useAuth } from "../AuthContext";
 type TemplateInfo = {
   id: string;
   title: string;
-  mode: "all" | "users";
+  mode: "all" | "users" | "hidden";
   user_ids: string[];
 };
 
@@ -34,7 +34,7 @@ export function AgentTemplatesPage() {
     apiFetch<TemplateInfo[]>("/api/admin/agent-templates").then(setTemplates).catch(() => {});
   }, []);
 
-  const updateTemplate = async (id: string, mode: "all" | "users", user_ids: string[]) => {
+  const updateTemplate = async (id: string, mode: "all" | "users" | "hidden", user_ids: string[]) => {
     setMsg("");
     try {
       const updated = await apiFetch<TemplateInfo[]>(`/api/admin/agent-templates/${id}`, {
@@ -78,9 +78,13 @@ function TemplateCard({
 }: {
   template: TemplateInfo;
   canWrite: boolean;
-  onSave: (mode: "all" | "users", user_ids: string[]) => void;
+  onSave: (mode: "all" | "users" | "hidden", user_ids: string[]) => void;
 }) {
-  const [mode, setMode] = useState<"all" | "users">(template.mode);
+  const [mode, setMode] = useState<"all" | "users" | "hidden">(template.mode);
+
+  useEffect(() => {
+    setMode(template.mode);
+  }, [template.mode]);
   const [selectedUsers, setSelectedUsers] = useState<UserHint[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<UserHint[]>([]);
@@ -166,11 +170,27 @@ function TemplateCard({
 
   return (
     <div className="card" style={{ padding: "20px 24px" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14, flexWrap: "wrap" }}>
         <strong style={{ fontSize: "1.05rem" }}>{template.title}</strong>
         <span style={{ color: "var(--muted)", fontSize: "0.85rem" }}>id: {template.id}</span>
+        <label className="checkbox" style={{ marginLeft: "auto" }}>
+          <input
+            type="checkbox"
+            checked={mode !== "hidden"}
+            disabled={!canWrite}
+            onChange={(e) => {
+              const visible = e.target.checked;
+              const nextMode = visible ? (template.mode === "users" ? "users" : "all") : "hidden";
+              setMode(nextMode);
+              onSave(nextMode, nextMode === "users" ? selectedUsers.map((u) => u.id) : []);
+            }}
+          />
+          Показывать на сайте и в приложении
+        </label>
       </div>
 
+      {mode !== "hidden" && (
+      <>
       <label style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 14 }}>
         <span style={{ fontWeight: 500, fontSize: "0.9rem" }}>Кому показывать</span>
         <select
@@ -294,10 +314,12 @@ function TemplateCard({
         </div>
       )}
 
-      {canWrite && dirty && (
+      {canWrite && dirty && mode !== "hidden" && (
         <button type="button" className="btn btn--primary" onClick={handleSave}>
           Сохранить
         </button>
+      )}
+      </>
       )}
     </div>
   );

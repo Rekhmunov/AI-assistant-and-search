@@ -70,8 +70,8 @@ async def update_template_visibility(
     """Обновить видимость одного шаблона агента."""
     if template_id not in ALL_TEMPLATES:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Шаблон не найден")
-    if body.mode not in ("all", "users"):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="mode: 'all' или 'users'")
+    if body.mode not in ("all", "users", "hidden"):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="mode: 'all', 'users' или 'hidden'")
 
     updated = await set_template_visibility(
         db, redis_client, template_id, body.mode, [str(uid) for uid in body.user_ids], admin.id
