@@ -78,7 +78,13 @@
     <link rel="canonical" href="https://glosix.ru/" />
     <title>Glosix - умный поиск с источниками, ИИ чат</title>
 
-    <script src="https://st.max.ru/js/max-web-app.js"></script>
+    <script>
+      window.__glosixSiteClosed = fetch("/api/config/public", { cache: "no-store" })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (cfg) { return Boolean(cfg && cfg.site_closed); })
+        .catch(function () { return false; });
+    </script>
+    <script defer src="https://st.max.ru/js/max-web-app.js"></script>
     <script>
       (function () {
         try {
@@ -101,6 +107,34 @@
         Загрузка…
       </div>
     </div>
+    <script>
+      (function () {
+        function inMax() {
+          try {
+            if (/(?:^|[&#])WebAppData=/i.test(location.hash || "")) return true;
+            if (sessionStorage.getItem("glosix-max-init-data")) return true;
+            if (localStorage.getItem("glosix-max-init-data")) return true;
+          } catch (e) {}
+          return false;
+        }
+        if (inMax() || !window.__glosixSiteClosed) return;
+        window.__glosixSiteClosed.then(function (closed) {
+          if (!closed || inMax()) return;
+          var root = document.getElementById("root");
+          if (!root) return;
+          document.title = "Glosix";
+          root.innerHTML = '<div style="min-height:100dvh;display:grid;place-items:center;padding:36px 20px;background:linear-gradient(180deg,#f7f6f1,#eef3f2);font-family:Georgia,Times New Roman,serif">'
+            + '<main style="width:min(620px,100%);background:#fff;border-radius:32px;padding:36px 40px 32px;box-shadow:0 24px 60px rgba(28,48,52,.08)">'
+            + '<div style="font:750 22px/1 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;letter-spacing:-.04em;color:#17363b">Glosix</div>'
+            + '<div style="margin-top:8px;color:#20808d;font:650 13px/1.2 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif">Сервис на паузе</div>'
+            + '<p style="margin:28px 0 -6px;color:rgba(32,128,141,.28);font-size:72px;line-height:.7">“</p>'
+            + '<blockquote style="margin:0;max-width:16em;color:#17363b;font-size:clamp(28px,4.4vw,42px);line-height:1.18;letter-spacing:-.03em">Даже ассистенту иногда нужно подумать в тишине.</blockquote>'
+            + '<h1 style="margin:28px 0 10px;font:700 15px/1.3 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#6a7b7e">Сайт временно закрыт</h1>'
+            + '<p style="margin:0;color:#5d6b6e;font:16px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif">Мы обновляем поиск, чат и генерацию. Можно не обновлять страницу: она сама откроется, когда работы закончатся.</p>'
+            + '</main></div>';
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

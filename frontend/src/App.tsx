@@ -74,8 +74,8 @@ function AppShell() {
   useEffect(() => {
     let cancelled = false;
     const check = async () => {
-      const maybeMax = isMaxWebApp() || hasMaxWebAppHashInUrl() || Boolean(window.WebApp);
-      if (maybeMax) await waitForMaxWebApp(2500);
+      const maybeMax = isMaxWebApp() || hasMaxWebAppHashInUrl();
+      if (maybeMax) await waitForMaxWebApp(800);
       if (isMaxWebApp()) {
         if (!cancelled) setSiteClosed(false);
         return;
