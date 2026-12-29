@@ -21,6 +21,7 @@ import { Thread } from "./pages/Thread";
 import { AgentsPage } from "./pages/Agents";
 import { SiteClosedPage } from "./pages/SiteClosed";
 import { fetchAppConfig } from "./api/client";
+import { hasMaxWebAppHashInUrl, isMaxWebApp, waitForMaxWebApp } from "./lib/maxApp";
 import { useEffect, useState } from "react";
 
 const queryClient = new QueryClient();
@@ -72,16 +73,21 @@ function AppShell() {
 
   useEffect(() => {
     let cancelled = false;
-    const check = () => {
-      fetchAppConfig()
-        .then((cfg) => {
-          if (!cancelled) setSiteClosed(Boolean(cfg.site_closed));
-        })
-        .catch(() => {
-          if (!cancelled) setSiteClosed(false);
-        });
+    const check = async () => {
+      const maybeMax = isMaxWebApp() || hasMaxWebAppHashInUrl() || Boolean(window.WebApp);
+      if (maybeMax) await waitForMaxWebApp(2500);
+      if (isMaxWebApp()) {
+        if (!cancelled) setSiteClosed(false);
+        return;
+      }
+      try {
+        const cfg = await fetchAppConfig();
+        if (!cancelled) setSiteClosed(Boolean(cfg.site_closed));
+      } catch {
+        if (!cancelled) setSiteClosed(false);
+      }
     };
-    check();
+    void check();
     const timer = window.setInterval(check, 15000);
     return () => {
       cancelled = true;

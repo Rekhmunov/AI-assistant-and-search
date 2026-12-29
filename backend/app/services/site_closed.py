@@ -85,6 +85,19 @@ _OPEN_PREFIXES = (
 )
 
 
+def max_miniapp_init_data_ok(init_data: str | None) -> bool:
+    raw = (init_data or "").strip()
+    if not raw:
+        return False
+    from app.core.config import get_settings
+    from app.core.security import validate_max_init_data
+
+    settings = get_settings()
+    if settings.skip_init_data_validation and settings.environment.strip().lower() != "production":
+        return True
+    return validate_max_init_data(raw, settings.bot_token)
+
+
 def site_closed_path_allowed(path: str) -> bool:
     clean = (path or "/").split("?", 1)[0]
     if clean.startswith("/yandex_") and clean.endswith(".html"):

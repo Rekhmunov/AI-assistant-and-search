@@ -539,7 +539,7 @@ export function SettingsPage() {
                   onChange={(e) => setSettings({ ...settings, site_closed: e.target.checked })}
                   disabled={!can("settings:write")} />
                 Закрыть сайт для всех
-                <span className="hint-inline">Посетители увидят страницу «Сайт временно закрыт». Админка, оплата и бот MAX продолжают работать.</span>
+                <span className="hint-inline">Браузер увидит страницу «Сайт временно закрыт». Мини-приложение MAX, админка, оплата и бот продолжают работать.</span>
               </label>
               <label className="checkbox">
                 <input type="checkbox" checked={Boolean(settings.pro_purchase_disabled)}

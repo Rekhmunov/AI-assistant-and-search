@@ -100,6 +100,22 @@ export function isMaxWebApp(): boolean {
   return Boolean(bridge.initData?.trim() || bridge.platform?.trim());
 }
 
+let maxFetchPatched = false;
+
+/** Mini-app requests carry initData so a closed website does not block MAX. */
+export function installMaxInitDataFetchHeader(): void {
+  if (maxFetchPatched || typeof window === "undefined" || typeof window.fetch !== "function") return;
+  maxFetchPatched = true;
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    const initData = getMaxInitData();
+    if (!initData) return originalFetch(input, init);
+    const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    if (!headers.has("X-Max-Init-Data")) headers.set("X-Max-Init-Data", initData);
+    return originalFetch(input, { ...init, headers });
+  };
+}
+
 /** MAX client platform: ios | android | desktop | web */
 export function getMaxPlatform(): string {
   return window.WebApp?.platform?.trim().toLowerCase() ?? "";

@@ -1,6 +1,6 @@
 """Закрытие сайта: какие пути остаются доступны."""
 
-from app.services.site_closed import site_closed_path_allowed
+from app.services.site_closed import max_miniapp_init_data_ok, site_closed_path_allowed
 
 
 def test_public_pages_are_closed():
@@ -18,3 +18,8 @@ def test_admin_bot_and_health_stay_open():
     assert site_closed_path_allowed("/api/bot/webhook") is True
     assert site_closed_path_allowed("/api/payments/webhook") is True
     assert site_closed_path_allowed("/yandex_ab12.html") is True
+
+
+def test_max_miniapp_without_init_data_is_not_exempt():
+    assert max_miniapp_init_data_ok(None) is False
+    assert max_miniapp_init_data_ok("") is False
