@@ -19,6 +19,9 @@ import { BlogCategoryPage } from "./pages/BlogCategory";
 import { BlogPostPage } from "./pages/BlogPost";
 import { Thread } from "./pages/Thread";
 import { AgentsPage } from "./pages/Agents";
+import { SiteClosedPage } from "./pages/SiteClosed";
+import { fetchAppConfig } from "./api/client";
+import { useEffect, useState } from "react";
 
 const queryClient = new QueryClient();
 
@@ -65,6 +68,39 @@ function AppRoutes() {
 
 function AppShell() {
   usePageRobots();
+  const [siteClosed, setSiteClosed] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const check = () => {
+      fetchAppConfig()
+        .then((cfg) => {
+          if (!cancelled) setSiteClosed(Boolean(cfg.site_closed));
+        })
+        .catch(() => {
+          if (!cancelled) setSiteClosed(false);
+        });
+    };
+    check();
+    const timer = window.setInterval(check, 15000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  if (siteClosed === null) {
+    return <div className="site-closed site-closed--pending" aria-busy="true" />;
+  }
+
+  if (siteClosed) {
+    return (
+      <AppErrorBoundary>
+        <SiteClosedPage />
+      </AppErrorBoundary>
+    );
+  }
+
   return (
     <AppErrorBoundary>
       <AppRoutes />

@@ -34,6 +34,7 @@ BASE_SETTING_KEYS: dict[str, type] = {
     "pro_price_rub": int,
     "global_yandex_requests_per_day": int,
     "maintenance_mode": bool,
+    "site_closed": bool,
     "pro_purchase_disabled": bool,
     "bot_welcome_text": str,
     "bot_welcome_media_type": str,
@@ -84,6 +85,7 @@ ENV_DEFAULTS: dict[str, str] = {
     "pro_price_rub": "pro_price_rub",
     "global_yandex_requests_per_day": "global_yandex_requests_per_day",
     "maintenance_mode": "false",
+    "site_closed": "false",
     "pro_purchase_disabled": "false",
     "bot_welcome_text": (
         "Продолжая пользоваться ботом, вы принимаете Пользовательское соглашение.\n\n"
@@ -152,6 +154,8 @@ def default_for_key(key: str, settings: Settings | None = None) -> Any:
     if key == "max_zip_mb_pro":
         return 150
     if key == "maintenance_mode":
+        return False
+    if key == "site_closed":
         return False
     if key == "pro_purchase_disabled":
         return False

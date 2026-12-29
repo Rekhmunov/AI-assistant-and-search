@@ -24,6 +24,7 @@ async def public_config(
     settings = get_settings()
     pro_price_rub = int(await get_setting("pro_price_rub", db, redis_client, settings))
     pro_purchase_disabled = bool(await get_setting("pro_purchase_disabled", db, redis_client, settings))
+    site_closed = bool(await get_setting("site_closed", db, redis_client, settings))
     metrica_id = str(await get_setting("yandex_metrica_counter_id", db, redis_client, settings)).strip()
     webmaster_code = str(await get_setting("yandex_webmaster_verification", db, redis_client, settings)).strip().lower()
     max_upload_mb_free = await resolve_max_upload_mb_free(db, redis_client, settings)
@@ -31,6 +32,7 @@ async def public_config(
     return {
         "pro_price_rub": pro_price_rub,
         "pro_purchase_disabled": pro_purchase_disabled,
+        "site_closed": site_closed,
         "yandex_metrica_counter_id": metrica_id or None,
         "yandex_webmaster_verification": webmaster_code or None,
         "max_upload_mb_free": max_upload_mb_free,

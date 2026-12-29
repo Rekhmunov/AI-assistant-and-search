@@ -36,6 +36,7 @@ export interface UserProfile {
 export interface AppPublicConfig {
   pro_price_rub: number;
   pro_purchase_disabled?: boolean;
+  site_closed?: boolean;
   yandex_metrica_counter_id?: string | null;
   yandex_webmaster_verification?: string | null;
   max_upload_mb_free?: number;

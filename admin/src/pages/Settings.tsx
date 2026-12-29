@@ -128,6 +128,7 @@ export function SettingsPage() {
       pro_price_rub: Number(settings.pro_price_rub),
       global_yandex_requests_per_day: Number(settings.global_yandex_requests_per_day),
       maintenance_mode: Boolean(settings.maintenance_mode),
+      site_closed: Boolean(settings.site_closed),
       pro_purchase_disabled: Boolean(settings.pro_purchase_disabled),
       llm_provider: llmProvider,
       free_llm_provider: freeLlmProvider,
@@ -532,6 +533,13 @@ export function SettingsPage() {
                   onChange={(e) => setSettings({ ...settings, maintenance_mode: e.target.checked })}
                   disabled={!can("settings:write")} />
                 Режим обслуживания (блокирует поиск)
+              </label>
+              <label className="checkbox">
+                <input type="checkbox" checked={Boolean(settings.site_closed)}
+                  onChange={(e) => setSettings({ ...settings, site_closed: e.target.checked })}
+                  disabled={!can("settings:write")} />
+                Закрыть сайт для всех
+                <span className="hint-inline">Посетители увидят страницу «Сайт временно закрыт». Админка, оплата и бот MAX продолжают работать.</span>
               </label>
               <label className="checkbox">
                 <input type="checkbox" checked={Boolean(settings.pro_purchase_disabled)}
