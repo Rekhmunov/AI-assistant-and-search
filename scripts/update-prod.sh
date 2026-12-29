@@ -175,8 +175,8 @@ ADMIN_CODE=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:${PROXY_PO
 ADMIN_TITLE=$(curl -s "http://127.0.0.1:${PROXY_PORT}/login" -H "Host: ${ADMIN_HOST_CHECK}" | grep -oi '<title>[^<]*</title>' | head -1 || true)
 
 _frontend_bundle_has_attach_menu() {
-  local target="$1"
-  grep -q 'composer-attach-dropdown' "$target" 2>/dev/null
+  # Тело бандла приходит через stdin: _frontend_bundle_has_attach_menu <<<"$body"
+  grep -q 'composer-attach-dropdown'
 }
 
 _check_frontend_bundle_in_container() {
