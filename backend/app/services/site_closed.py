@@ -54,6 +54,13 @@ SITE_CLOSED_HTML = """<!DOCTYPE html>
       letter-spacing: -0.04em;
     }
     p { margin: 0; color: #5c5c5c; line-height: 1.55; font-size: 16px; }
+    .quote {
+      margin: 0 0 14px;
+      color: #1f1f1f;
+      font-size: 18px;
+      line-height: 1.45;
+      font-weight: 600;
+    }
     .note {
       margin-top: 22px;
       padding: 14px 16px;
@@ -68,6 +75,7 @@ SITE_CLOSED_HTML = """<!DOCTYPE html>
   <main>
     <div class="mark"><span class="dot" aria-hidden="true"></span> Glosix</div>
     <h1>Сайт временно закрыт</h1>
+    <p class="quote">Даже ассистенту иногда нужно подумать в тишине.</p>
     <p>Мы обновляем сервис и скоро снова откроем поиск, чат и генерацию. Возвращаться никуда не нужно — эта страница сама сменится, когда работы закончатся.</p>
     <div class="note">Если вы уже пользовались Glosix, история и подписка сохранятся. Спасибо, что подождали.</div>
   </main>
