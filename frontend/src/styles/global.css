@@ -8966,76 +8966,142 @@ input[type="date"].rm-input { appearance: auto; -webkit-appearance: auto; }
 
 /* Закрытый сайт: страница вместо приложения */
 .site-closed {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: 32px 20px;
+  padding: 36px 20px;
   background:
-    radial-gradient(900px 420px at 50% -8%, rgba(32, 128, 141, 0.16), transparent 62%),
-    var(--bg);
+    linear-gradient(180deg, #f7f6f1 0%, #eef3f2 100%);
 }
 .site-closed--pending { background: var(--bg); }
+.site-closed-glow {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  filter: blur(8px);
+  pointer-events: none;
+}
+.site-closed-glow--one {
+  width: 420px;
+  height: 420px;
+  top: -120px;
+  left: calc(50% - 280px);
+  background: rgba(32, 128, 141, 0.18);
+}
+.site-closed-glow--two {
+  width: 320px;
+  height: 320px;
+  right: calc(50% - 340px);
+  bottom: -80px;
+  background: rgba(196, 168, 120, 0.18);
+}
 .site-closed-card {
-  width: min(560px, 100%);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  padding: 36px 32px 30px;
-  box-shadow: 0 18px 50px rgba(31, 31, 31, 0.06);
+  width: min(620px, 100%);
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 32px;
+  padding: 36px 40px 32px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.8) inset,
+    0 24px 60px rgba(28, 48, 52, 0.08);
+  backdrop-filter: blur(16px);
+}
+.site-closed-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.site-closed-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  box-shadow: 0 8px 18px rgba(32, 128, 141, 0.22);
 }
 .site-closed-brand {
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  font-size: 22px;
+  line-height: 1;
+}
+.site-closed-status {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  font-size: 22px;
-}
-.site-closed-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 6px var(--accent-soft);
-}
-.site-closed-kicker {
-  margin: 22px 0 8px;
+  gap: 8px;
+  margin-top: 6px;
   color: var(--accent);
   font-size: 13px;
   font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
-.site-closed h1 {
-  margin: 0 0 12px;
-  font-size: clamp(28px, 5vw, 40px);
-  line-height: 1.08;
-  letter-spacing: -0.04em;
+.site-closed-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 rgba(32, 128, 141, 0.45);
+  animation: site-closed-pulse 1.8s ease-out infinite;
+}
+@keyframes site-closed-pulse {
+  70% { box-shadow: 0 0 0 8px rgba(32, 128, 141, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(32, 128, 141, 0); }
+}
+.site-closed-mark {
+  margin: 28px 0 -8px;
+  color: rgba(32, 128, 141, 0.28);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 84px;
+  line-height: 0.7;
 }
 .site-closed-quote {
-  margin: 0 0 14px;
+  margin: 0;
   padding: 0;
   border: 0;
-  color: var(--text);
-  font-size: 18px;
-  line-height: 1.45;
-  font-weight: 600;
+  max-width: 16em;
+  color: #17363b;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(28px, 4.4vw, 42px);
+  line-height: 1.18;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+}
+.site-closed h1 {
+  margin: 28px 0 10px;
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6a7b7e;
+  font-weight: 700;
 }
 .site-closed-lead {
   margin: 0;
-  color: var(--muted);
+  max-width: 38em;
+  color: #5d6b6e;
   font-size: 16px;
-  line-height: 1.55;
+  line-height: 1.6;
 }
-.site-closed-points {
-  margin: 22px 0 0;
-  padding: 14px 16px 14px 34px;
-  border-radius: 14px;
-  background: var(--surface-hover);
-  color: #3d3d3d;
-  line-height: 1.55;
+.site-closed-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 26px;
 }
-.site-closed-points li + li { margin-top: 6px; }
+.site-closed-meta span {
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #f3f7f6;
+  border: 1px solid #e4eeec;
+  color: #2d4a4e;
+  font-size: 13px;
+  font-weight: 600;
+}
 @media (max-width: 520px) {
-  .site-closed-card { padding: 28px 20px 24px; border-radius: 20px; }
+  .site-closed-card { padding: 26px 20px 22px; border-radius: 24px; }
+  .site-closed-mark { font-size: 68px; margin-top: 22px; }
+  .site-closed-quote { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-closed-pulse { animation: none; }
 }

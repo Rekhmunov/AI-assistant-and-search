@@ -17,67 +17,65 @@ SITE_CLOSED_HTML = """<!DOCTYPE html>
       min-height: 100dvh;
       display: grid;
       place-items: center;
-      padding: 32px 20px;
+      padding: 36px 20px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: #1f1f1f;
-      background:
-        radial-gradient(1200px 500px at 50% -10%, rgba(32, 128, 141, 0.16), transparent 60%),
-        #f3f3ef;
+      color: #17363b;
+      background: linear-gradient(180deg, #f7f6f1 0%, #eef3f2 100%);
     }
     main {
-      width: min(560px, 100%);
-      background: #fff;
-      border: 1px solid #e8e8e3;
-      border-radius: 24px;
-      padding: 36px 32px 32px;
-      box-shadow: 0 18px 50px rgba(31, 31, 31, 0.06);
+      width: min(620px, 100%);
+      background: rgba(255,255,255,0.9);
+      border: 1px solid #fff;
+      border-radius: 32px;
+      padding: 36px 40px 32px;
+      box-shadow: 0 24px 60px rgba(28, 48, 52, 0.08);
     }
-    .mark {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
+    .mark { font-weight: 750; letter-spacing: -0.04em; font-size: 22px; }
+    .status { margin-top: 6px; color: #20808d; font-size: 13px; font-weight: 650; }
+    .qm {
+      margin: 28px 0 -8px;
+      color: rgba(32, 128, 141, 0.28);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 84px;
+      line-height: 0.7;
+    }
+    .quote {
+      margin: 0;
+      max-width: 16em;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(28px, 4.4vw, 42px);
+      line-height: 1.18;
       letter-spacing: -0.03em;
-      font-size: 22px;
-    }
-    .dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: #20808d;
-      box-shadow: 0 0 0 6px rgba(32, 128, 141, 0.12);
     }
     h1 {
-      margin: 22px 0 12px;
-      font-size: clamp(28px, 5vw, 40px);
-      line-height: 1.1;
-      letter-spacing: -0.04em;
+      margin: 28px 0 10px;
+      font-size: 15px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #6a7b7e;
     }
-    p { margin: 0; color: #5c5c5c; line-height: 1.55; font-size: 16px; }
-    .quote {
-      margin: 0 0 14px;
-      color: #1f1f1f;
-      font-size: 18px;
-      line-height: 1.45;
+    p { margin: 0; color: #5d6b6e; line-height: 1.6; font-size: 16px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+    .meta span {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #f3f7f6;
+      border: 1px solid #e4eeec;
+      color: #2d4a4e;
+      font-size: 13px;
       font-weight: 600;
-    }
-    .note {
-      margin-top: 22px;
-      padding: 14px 16px;
-      border-radius: 14px;
-      background: #f7f7f4;
-      color: #3d3d3d;
-      font-size: 14px;
     }
   </style>
 </head>
 <body>
   <main>
-    <div class="mark"><span class="dot" aria-hidden="true"></span> Glosix</div>
-    <h1>Сайт временно закрыт</h1>
+    <div class="mark">Glosix</div>
+    <div class="status">Сервис на паузе</div>
+    <div class="qm" aria-hidden="true">“</div>
     <p class="quote">Даже ассистенту иногда нужно подумать в тишине.</p>
-    <p>Мы обновляем сервис и скоро снова откроем поиск, чат и генерацию. Возвращаться никуда не нужно — эта страница сама сменится, когда работы закончатся.</p>
-    <div class="note">Если вы уже пользовались Glosix, история и подписка сохранятся. Спасибо, что подождали.</div>
+    <h1>Сайт временно закрыт</h1>
+    <p>Мы обновляем поиск, чат и генерацию. Можно не обновлять страницу: она сама откроется, когда работы закончатся.</p>
+    <div class="meta"><span>История сохранится</span><span>Подписка на месте</span><span>Ничего делать не нужно</span></div>
   </main>
 </body>
 </html>
