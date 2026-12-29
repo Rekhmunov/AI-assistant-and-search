@@ -68,6 +68,7 @@ export function AgentsPage() {
   const queryClient = useQueryClient();
   const isDesktop = useDesktopLayout();
   const [visibleTemplates, setVisibleTemplates] = useState<AgentTemplate[]>(FALLBACK_TEMPLATES);
+  const [templatesLoaded, setTemplatesLoaded] = useState(false);
 
   const isPro = user?.plan === "pro";
 
@@ -87,9 +88,16 @@ export function AgentsPage() {
           })
           .filter(Boolean) as AgentTemplate[];
         setVisibleTemplates(templates);
+        setTemplatesLoaded(true);
       })
-      .catch(() => {}); // при ошибке — оставляем фоллбэк
+      .catch(() => {
+        setTemplatesLoaded(true);
+      });
   }, [isPro, token]);
+
+  useEffect(() => {
+    if (templatesLoaded && visibleTemplates.length === 0) navigate("/", { replace: true });
+  }, [templatesLoaded, visibleTemplates.length, navigate]);
 
   const createAgent = useMutation({
     mutationFn: (templateId: string) => createAgentThreadWithTemplate(token, templateId),

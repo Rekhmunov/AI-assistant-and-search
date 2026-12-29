@@ -8,6 +8,7 @@ import { SearchComposer, type ComposerAttachment } from "../components/SearchCom
 import { getHomePlaceholderPhrases } from "../constants/homePlaceholders";
 import { useDesktopLayout } from "../hooks/useDesktopLayout";
 import { useAuthStore } from "../store/authStore";
+import { useAgentsAvailable } from "../hooks/useAgentsAvailable";
 
 export function Home() {
   const navigate = useNavigate();
@@ -63,6 +64,7 @@ export function Home() {
     },
   });
 
+  const agentsAvailable = useAgentsAvailable();
   const startAgent = () => {
     navigate("/agents");
   };
@@ -84,7 +86,7 @@ export function Home() {
           animatedPlaceholder={!hasDraft}
           placeholderPhrases={placeholderPhrases}
           requireTextWithAttachments
-          onAgentClick={startAgent}
+          onAgentClick={agentsAvailable ? startAgent : undefined}
           agentStarting={createAgent.isPending}
           agentError={agentError}
         />
@@ -106,7 +108,7 @@ export function Home() {
                 animatedPlaceholder={!hasDraft}
                 placeholderPhrases={placeholderPhrases}
                 requireTextWithAttachments
-                onAgentClick={startAgent}
+                onAgentClick={agentsAvailable ? startAgent : undefined}
                 agentStarting={createAgent.isPending}
                 agentError={agentError}
               />

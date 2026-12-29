@@ -4,6 +4,7 @@ import { Search, Clock, User, Bot } from "lucide-react";
 import { GlosixBrand } from "./GlosixBrand";
 import { t } from "../i18n";
 import { useAuthStore } from "../store/authStore";
+import { useAgentsAvailable } from "../hooks/useAgentsAvailable";
 
 function NavItem({
   to,
@@ -32,6 +33,7 @@ export function AppNavigation() {
   const aria = t("navMain");
   const userPlan = useAuthStore((s) => s.user?.plan);
   const brandTier = userPlan === "pro" ? "pro" : "free";
+  const agentsAvailable = useAgentsAvailable();
 
   return (
     <>
@@ -41,7 +43,9 @@ export function AppNavigation() {
         </div>
         <div className="sidebar-nav-top">
           <NavItem to="/" end label={t("navSearch")} icon={<Search size={NAV_ICON_SIZE} strokeWidth={1.8} />} />
-          <NavItem to="/agents" label={t("navAgents")} icon={<Bot size={NAV_ICON_SIZE} strokeWidth={1.8} />} />
+          {agentsAvailable && (
+            <NavItem to="/agents" label={t("navAgents")} icon={<Bot size={NAV_ICON_SIZE} strokeWidth={1.8} />} />
+          )}
           <NavItem to="/history" label={t("navHistory")} icon={<Clock size={NAV_ICON_SIZE} strokeWidth={1.8} />} />
         </div>
         <div className="sidebar-nav-bottom">
@@ -51,7 +55,9 @@ export function AppNavigation() {
 
       <nav className="bottom-nav" aria-label={aria}>
         <NavItem to="/" end label={t("navSearch")} icon={<Search size={NAV_ICON_SIZE} strokeWidth={1.8} />} />
-        <NavItem to="/agents" label={t("navAgents")} icon={<Bot size={NAV_ICON_SIZE} strokeWidth={1.8} />} />
+        {agentsAvailable && (
+          <NavItem to="/agents" label={t("navAgents")} icon={<Bot size={NAV_ICON_SIZE} strokeWidth={1.8} />} />
+        )}
         <NavItem to="/history" label={t("navHistory")} icon={<Clock size={NAV_ICON_SIZE} strokeWidth={1.8} />} />
         <NavItem to="/profile" label={t("navProfile")} icon={<User size={NAV_ICON_SIZE} strokeWidth={1.8} />} />
       </nav>

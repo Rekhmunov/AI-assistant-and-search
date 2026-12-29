@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useAgentsAvailable } from "../hooks/useAgentsAvailable";
 import {
   fetchAnswerStatus,
   fetchFileMeta,
@@ -169,6 +170,7 @@ export function Thread() {
   const initialQuery = searchParams.get("q") ?? "";
   const initialFiles = searchParams.get("files")?.split(",").filter(Boolean) ?? [];
   const navigate = useNavigate();
+  const agentsAvailable = useAgentsAvailable();
   const token = useAuthStore((s) => s.token);
   const queryClient = useQueryClient();
 
@@ -1617,7 +1619,7 @@ export function Thread() {
           requireTextWithAttachments={turns.length === 0}
           layoutMode={isDesktop ? "default" : "threadMobile"}
           onNewChat={isDesktop ? undefined : () => navigate("/")}
-          onAgentClick={startNewAgentThread}
+          onAgentClick={agentsAvailable ? startNewAgentThread : undefined}
           agentStarting={agentStarting}
           agentError={agentError}
           agentMode={false}
