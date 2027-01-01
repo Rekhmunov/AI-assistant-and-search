@@ -102,7 +102,7 @@ def _retire_provider_setting(key: str, value: Any) -> Any:
     """Снятые провайдеры больше не выбираются, даже если они остались в базе."""
     if key == "llm_provider" and value in {"anthropic_claude", "gigachat"}:
         return DEFAULT_LLM_PROVIDER
-    if key == "free_llm_provider" and value == "gigachat":
+    if key == "free_llm_provider" and value in {"gigachat", "yandex_gpt"}:
         return DEFAULT_FREE_LLM_PROVIDER
     if key == "agent_llm_provider" and value in {"anthropic_claude", "gigachat"}:
         return ""
