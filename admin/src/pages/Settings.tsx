@@ -59,6 +59,7 @@ export function SettingsPage() {
   const [llmRuntime, setLlmRuntime] = useState<LlmRuntime | null>(null);
   const [providersOpen, setProvidersOpen] = useState(false);
   const [promptsOpen, setPromptsOpen] = useState(false);
+  const [openPromptIds, setOpenPromptIds] = useState<Record<string, boolean>>({});
   const [limitsOpen, setLimitsOpen] = useState(false);
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
 
@@ -313,30 +314,50 @@ export function SettingsPage() {
                     {[...section.groups.entries()].map(([group, items]) => (
                       <div key={`${section.provider}-${group}`} className="settings-prompt-group">
                         <h3 className="settings-prompt-group-title">{group}</h3>
-                        {items.map((p) => (
-                          <label key={p.id} className="settings-prompt-label">
-                            <span className="settings-prompt-head">
-                              <span>{p.label}</span>
-                              {can("settings:write") && (
-                                <button
-                                  type="button"
-                                  className="btn-link"
-                                  onClick={() => resetPrompt(p)}
-                                >
-                                  Сбросить к умолчанию
-                                </button>
+                        {items.map((p) => {
+                          const expanded = Boolean(openPromptIds[p.id]);
+                          return (
+                            <div key={p.id} className="settings-prompt-label">
+                              <button
+                                type="button"
+                                className="settings-prompt-toggle"
+                                aria-expanded={expanded}
+                                onClick={() =>
+                                  setOpenPromptIds((prev) => ({ ...prev, [p.id]: !prev[p.id] }))
+                                }
+                              >
+                                <ChevronIcon expanded={expanded} />
+                                <span>{p.label}</span>
+                              </button>
+                              {expanded && (
+                                <>
+                                  {can("settings:write") && (
+                                    <span className="settings-prompt-head">
+                                      <span />
+                                      <button
+                                        type="button"
+                                        className="btn-link"
+                                        onClick={() => resetPrompt(p)}
+                                      >
+                                        Сбросить к умолчанию
+                                      </button>
+                                    </span>
+                                  )}
+                                  {p.description && (
+                                    <span className="hint-inline">{p.description}</span>
+                                  )}
+                                  <textarea
+                                    rows={p.rows}
+                                    value={String(settings[p.setting_key] ?? p.value)}
+                                    onChange={(e) => setPromptValue(p.setting_key, e.target.value)}
+                                    disabled={!can("settings:write")}
+                                    spellCheck={false}
+                                  />
+                                </>
                               )}
-                            </span>
-                            {p.description && <span className="hint-inline">{p.description}</span>}
-                            <textarea
-                              rows={p.rows}
-                              value={String(settings[p.setting_key] ?? p.value)}
-                              onChange={(e) => setPromptValue(p.setting_key, e.target.value)}
-                              disabled={!can("settings:write")}
-                              spellCheck={false}
-                            />
-                          </label>
-                        ))}
+                            </div>
+                          );
+                        })}
                       </div>
                     ))}
                   </div>

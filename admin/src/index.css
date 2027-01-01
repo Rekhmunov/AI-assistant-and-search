@@ -293,7 +293,15 @@ a:hover {
   font-weight: 600;
 }
 
+.settings-prompt-label {
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
 .settings-prompt-label textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 10px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.8rem;
   line-height: 1.45;
@@ -305,6 +313,20 @@ a:hover {
   align-items: baseline;
   gap: 12px;
   margin-bottom: 4px;
+}
+
+.settings-prompt-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .hint-inline {

@@ -13,6 +13,7 @@ from app.services.prompts.defaults import (
     DEFAULT_SEARCH_PROVIDER,
     PROMPT_DEFAULTS,
 )
+from app.services.prompts.router_defaults import FLOW_ROUTER_SYSTEM, LEGACY_FLOW_ROUTER_SYSTEM
 from app.services.llm_runtime import fetch_llm_runtime_status
 from app.services.providers.registry import (
     DEFAULT_IMAGE_GEN_PROVIDER,
@@ -114,6 +115,9 @@ def _retire_provider_setting(key: str, value: Any) -> Any:
         return DEFAULT_VISION_PROVIDER
     if key == "image_gen_provider":
         return DEFAULT_IMAGE_GEN_PROVIDER
+    if key == "prompt_flow_router_system" and isinstance(value, str):
+        if value.strip() == LEGACY_FLOW_ROUTER_SYSTEM.strip():
+            return FLOW_ROUTER_SYSTEM
     return value
 
 

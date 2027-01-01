@@ -30,5 +30,22 @@ def test_normalize_new_document_to_chat():
         Plan.FREE,
         has_thread_history=False,
     )
-    assert out.flow == "chat"
-    assert out.needs_search is True
+    assert out.flow == "export_chat_document"
+    assert out.needs_search is False
+
+
+def test_normalize_keeps_search_rag_without_search():
+    decision = LlmFlowDecision(
+        flow="search_rag",
+        needs_search=False,
+        answer_model="lite",
+        reason="common knowledge",
+    )
+    out = _normalize_flow(
+        "Что такое фотосинтез?",
+        decision,
+        Plan.FREE,
+        has_thread_history=False,
+    )
+    assert out.flow == "search_rag"
+    assert out.needs_search is False

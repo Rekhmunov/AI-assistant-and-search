@@ -135,10 +135,6 @@ def _normalize_flow(
     *,
     has_thread_history: bool,
 ) -> LlmFlowDecision:
-    # Единственная техническая корректировка:
-    # search_rag + needs_search=false логически противоречиво.
-    if decision.flow == "search_rag" and not decision.needs_search:
-        decision.needs_search = True
     return decision
 
 

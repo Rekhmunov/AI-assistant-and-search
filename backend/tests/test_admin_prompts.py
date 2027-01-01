@@ -4,6 +4,7 @@ from app.core.config import Settings
 from app.services.app_settings import SETTING_KEYS, _retire_provider_setting, default_for_key
 from app.services.prompts.catalog import PROMPT_CATALOG, PROMPT_SETTING_KEYS
 from app.services.prompts.defaults import DEFAULT_LLM_PROVIDER, DEFAULT_SEARCH_PROVIDER, PROMPT_DEFAULTS
+from app.services.prompts.router_defaults import FLOW_ROUTER_SYSTEM, LEGACY_FLOW_ROUTER_SYSTEM
 from app.services.providers.registry import VALID_LLM_IDS, list_llm_providers
 
 
@@ -57,3 +58,7 @@ def test_active_providers_have_editable_prompts():
     assert PROMPT_CATALOG[-1].id == "flow_router_system"
     assert PROMPT_CATALOG[-1].provider == "router"
     assert "needs_search" in PROMPT_DEFAULTS["flow_router_system"]
+    assert "force_yandex" not in PROMPT_DEFAULTS["flow_router_system"]
+    assert "image_generate" not in PROMPT_DEFAULTS["flow_router_system"]
+    assert _retire_provider_setting("prompt_flow_router_system", LEGACY_FLOW_ROUTER_SYSTEM) == FLOW_ROUTER_SYSTEM
+    assert _retire_provider_setting("prompt_flow_router_system", "свой промпт") == "свой промпт"

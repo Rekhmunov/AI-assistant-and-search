@@ -245,7 +245,7 @@ PROMPT_CATALOG = tuple(
         group="Первый запрос",
         provider="router",
         description="Решает, идти ли в поиск, до основного ответа. Общий для Alice Flash и DeepSeek.",
-        rows=18,
+        rows=12,
     ),
 )
 
