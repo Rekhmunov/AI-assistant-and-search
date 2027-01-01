@@ -28,7 +28,7 @@ const TEMPLATE_META: Record<string, Omit<AgentTemplate, "id" | "title">> = {
   },
   expert: {
     description: "Ассистент с постоянной инструкцией. Задайте роль или правила — он запомнит их навсегда.",
-    badges: ["Постоянная инструкция", "Любая роль", "Поиск + генерация"],
+    badges: ["Постоянная инструкция", "Любая роль", "Поиск"],
     icon: <Brain size={26} strokeWidth={1.8} />,
     color: "#0ea5e9",
   },
