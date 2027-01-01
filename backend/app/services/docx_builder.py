@@ -14,10 +14,7 @@ from app.services.doc_gen_schema import DocumentStructure
 
 _BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
 
-LEGAL_DISCLAIMER = (
-    "Документ подготовлен на основе общедоступных материалов и сформированных моделью данных. "
-    "Он не является результатом юридической консультации и не заменяет помощь квалифицированного специалиста."
-)
+DOCUMENT_DISCLAIMER = "Материал подготовлен моделью. Перед использованием проверьте его."
 
 GLOSIX_FOOTER = "Подготовлено в Glosix"
 
@@ -73,7 +70,7 @@ def build_docx_bytes(
         doc.add_paragraph()
 
     doc.add_paragraph()
-    disclaimer = doc.add_paragraph(LEGAL_DISCLAIMER)
+    disclaimer = doc.add_paragraph(DOCUMENT_DISCLAIMER)
     disclaimer.runs[0].italic = True
 
     if show_glosix_footer:

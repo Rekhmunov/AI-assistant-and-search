@@ -9,10 +9,7 @@ from fpdf import FPDF
 
 from app.services.doc_gen_schema import DocumentStructure
 
-LEGAL_DISCLAIMER = (
-    "Документ подготовлен на основе общедоступных материалов и сформированных моделью данных. "
-    "Он не является результатом юридической консультации и не заменяет помощь квалифицированного специалиста."
-)
+DOCUMENT_DISCLAIMER = "Материал подготовлен моделью. Перед использованием проверьте его."
 
 GLOSIX_FOOTER = "Подготовлено в Glosix"
 
@@ -87,7 +84,7 @@ def build_pdf_bytes(
     pdf.set_font("DejaVu", "", 9)
     pdf.set_text_color(80, 80, 80)
     pdf.set_x(pdf.l_margin)
-    pdf.multi_cell(w, 5, LEGAL_DISCLAIMER)
+    pdf.multi_cell(w, 5, DOCUMENT_DISCLAIMER)
     if show_glosix_footer:
         pdf.ln(2)
         pdf.set_font("DejaVu", "", 9)

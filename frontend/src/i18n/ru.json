@@ -171,7 +171,7 @@
   "exportBlockMd": "Скачать Markdown",
   "documentDownloadProOnly": "Скачивание документов доступно только в версии Pro.",
   "documentExportConfirmTitle": "Перед скачиванием",
-  "documentExportConfirmText": "Документ сформирован моделью и не заменяет юридическую консультацию. Перед использованием проверьте текст.",
+  "documentExportConfirmText": "Материал подготовлен моделью. Перед использованием проверьте его.",
   "documentExportConfirmCheck1": "Реквизиты сторон и даты",
   "documentExportConfirmCheck2": "Суммы, сроки и ответственность",
   "documentExportConfirmCheck3": "Соответствие вашей ситуации и законодательству РФ",
