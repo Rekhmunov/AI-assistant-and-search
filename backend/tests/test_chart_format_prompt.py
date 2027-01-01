@@ -19,12 +19,11 @@ def test_answer_prompts_ask_for_any_ready_document():
     assert "договор, оферту" not in ANSWER_SEARCH
 
 
-def test_answer_prompts_ask_for_bold_section_headings():
-    line = "Заголовок раздела пиши отдельной строкой: **Название**."
+def test_answer_prompts_ask_for_markdown_headings():
+    line = "Отвечай в markdown. Заголовок раздела пиши как ## Название."
     assert line in ANSWER_SEARCH
     assert line in ANSWER_DIRECT
-    assert "без # и **" not in ANSWER_SEARCH
-    assert "без # и **" not in ANSWER_DIRECT
+    assert "обычным текстом" not in ANSWER_SEARCH
     for key, text in PROMPT_DEFAULTS.items():
         if "answer_" in key:
-            assert line in text, key
+            assert "## Название" in text, key

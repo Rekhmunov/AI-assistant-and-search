@@ -3915,6 +3915,28 @@ body:has(.page-thread) {
   margin: 0.35rem 0 0.5rem;
   padding-left: 1.25rem;
 }
+.markdown-document-rendered .answer-list {
+  margin: 0.35rem 0 0.5rem;
+}
+.markdown-document-rendered .answer-heading {
+  margin: 0.75rem 0 0.35rem;
+  padding-top: 0;
+  font-size: 1rem;
+}
+.markdown-document-rendered .answer-heading:first-child {
+  margin-top: 0;
+}
+.markdown-document-rendered .answer-paragraph {
+  margin: 0.35rem 0;
+}
+.markdown-document-rendered .answer-code-block {
+  margin: 0.5rem 0;
+  padding: 0.6rem 0.75rem;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 0.8125rem;
+}
 
 .markdown-document-table-wrap {
   overflow-x: auto;
@@ -4618,9 +4640,10 @@ body:has(.page-thread) {
   line-height: 1.6;
 }
 
-.answer-text-part > div:first-child .answer-heading,
-.answer-text > div:first-child .answer-text-part > div:first-child .answer-heading {
+.answer-text-part > .answer-heading:first-child,
+.answer-text > div:first-child .answer-text-part > .answer-heading:first-child {
   margin-top: 0;
+  padding-top: 0;
 }
 
 .answer-heading:not(:first-child) {
@@ -4654,7 +4677,7 @@ body:has(.page-thread) {
   display: inline;
 }
 
-.answer-list--ul .answer-list-item::before {
+.answer-list--ul > .answer-list-item::before {
   content: "•";
   position: absolute;
   left: 0.15em;
@@ -4667,11 +4690,11 @@ body:has(.page-thread) {
   counter-reset: answer-ol;
 }
 
-.answer-list--ol .answer-list-item {
+.answer-list--ol > .answer-list-item {
   counter-increment: answer-ol;
 }
 
-.answer-list--ol .answer-list-item::before {
+.answer-list--ol > .answer-list-item::before {
   content: counter(answer-ol) ".";
   position: absolute;
   left: 0;
@@ -4680,6 +4703,16 @@ body:has(.page-thread) {
   color: var(--muted);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+}
+.answer-list .answer-list {
+  margin: 0.35em 0 0.1em;
+}
+.answer-list .answer-paragraph {
+  margin: 0;
+}
+.answer-list .answer-list--ul > .answer-list-item::before {
+  content: "–";
+  font-weight: 500;
 }
 
 @media (prefers-color-scheme: dark) {

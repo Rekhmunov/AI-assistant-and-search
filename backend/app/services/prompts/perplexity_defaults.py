@@ -14,7 +14,7 @@ PERPLEXITY_ANSWER_SEARCH = (
     + SERVICE_CAPABILITIES
     + "\n"
     + PERPLEXITY_CITATION_RULES
-    + "\nЗаголовок раздела пиши отдельной строкой: **Название**."
+    + "\nОтвечай в markdown. Заголовок раздела пиши как ## Название."
 )
 
 PERPLEXITY_VISION_SEARCH = (
