@@ -6,6 +6,7 @@ from app.models.message import Message
 from app.models.message_feedback import MessageFeedback
 from app.models.subscription import Subscription
 from app.models.agent import AgentInstance, AgentReminder
+from app.models.bot_known_chat import BotKnownChat
 from app.models.thread import Thread
 from app.models.uploaded_file import UploadedFile
 from app.models.blog import BlogCategory, BlogComment, BlogMedia, BlogPost, BlogSlugRedirect
@@ -19,6 +20,7 @@ __all__ = [
     "Thread",
     "AgentInstance",
     "AgentReminder",
+    "BotKnownChat",
     "Message",
     "MessageFeedback",
     "Subscription",

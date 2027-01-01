@@ -248,21 +248,69 @@ function ScheduleFields({
   );
 }
 
+type ReminderGroup = { chat_id: number; title: string };
+
 function ReminderForm({
   initial,
   onSave,
   onCancel,
   saving,
+  threadId,
+  token,
 }: {
   initial?: Partial<FormState>;
   onSave: (form: FormState) => void;
   onCancel: () => void;
   saving: boolean;
+  threadId: string;
+  token: string | null;
 }) {
   const [form, setForm] = useState<FormState>({ ...defaultForm(), ...(initial || {}) });
   const patch = (p: Partial<FormState>) => setForm((f) => ({ ...f, ...p }));
+  const [groups, setGroups] = useState<ReminderGroup[]>([]);
+  const [groupsHint, setGroupsHint] = useState("");
+  const [groupsLoading, setGroupsLoading] = useState(false);
 
-  const canSave = form.text.trim().length > 0;
+  useEffect(() => {
+    if (form.delivery_mode !== "group" || !token) return;
+    let cancelled = false;
+    setGroupsLoading(true);
+    fetch(`${API_BASE}/api/agent/threads/${threadId}/reminder-groups`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Не удалось получить список групп");
+        return res.json();
+      })
+      .then((data: { groups?: ReminderGroup[]; hint?: string }) => {
+        if (cancelled) return;
+        const next = Array.isArray(data.groups) ? data.groups : [];
+        setGroups(next);
+        setGroupsHint(data.hint || "");
+        setForm((current) => {
+          if (current.delivery_mode !== "group") return current;
+          const stillThere = next.some((group) => String(group.chat_id) === current.max_chat_id);
+          if (stillThere) return current;
+          if (next.length === 1) return { ...current, max_chat_id: String(next[0].chat_id) };
+          return { ...current, max_chat_id: "" };
+        });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setGroups([]);
+        setGroupsHint("Не удалось проверить группы. Попробуйте ещё раз.");
+      })
+      .finally(() => {
+        if (!cancelled) setGroupsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [form.delivery_mode, threadId, token]);
+
+  const canSave =
+    form.text.trim().length > 0 &&
+    (form.delivery_mode !== "group" || Boolean(form.max_chat_id));
 
   return (
     <div className="rm-form-card">
@@ -334,14 +382,27 @@ function ReminderForm({
 
       {form.delivery_mode === "group" && (
         <div className="rm-field">
-          <label className="rm-label">ID группы (например: -1234567890)</label>
-          <input
-            type="text"
-            className="rm-input"
-            placeholder="-1234567890"
-            value={form.max_chat_id}
-            onChange={(e) => patch({ max_chat_id: e.target.value })}
-          />
+          <label className="rm-label">Группа MAX</label>
+          {groupsLoading ? (
+            <div className="rm-empty-hint">Проверяем группы, где бот администратор…</div>
+          ) : groups.length > 0 ? (
+            <select
+              className="rm-select"
+              value={form.max_chat_id}
+              onChange={(e) => patch({ max_chat_id: e.target.value })}
+            >
+              <option value="">Выберите группу</option>
+              {groups.map((group) => (
+                <option key={group.chat_id} value={String(group.chat_id)}>
+                  {group.title}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <div className="rm-empty-hint">
+              {groupsHint || "Нет групп, где бот сейчас администратор."}
+            </div>
+          )}
         </div>
       )}
 
@@ -604,6 +665,8 @@ export function ReminderSettingsPanel({ threadId }: { threadId: string }) {
           onSave={handleSave}
           onCancel={() => { setShowForm(false); setEditingId(null); setActionError(""); }}
           saving={saving}
+          threadId={threadId}
+          token={token}
         />
       )}
 
