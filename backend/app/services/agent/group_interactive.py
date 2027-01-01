@@ -59,16 +59,11 @@ async def handle_group_interactive(
 
         # ── Агент «Постинг»: обработка ожидания ввода правки ─────────────────
         if _cfg.get("template") == "poster":
-            try:
-                from app.services.agent.poster_callbacks import handle_poster_edit_input
-                handled = await handle_poster_edit_input(
-                    db, _agent, bot, text=text, approval_chat_id=chat_id,
-                )
-                if handled:
-                    await db.commit()
-                    return True
-            except Exception as exc:
-                logger.exception("Poster edit input failed agent=%s: %s", _agent.id, exc)
+            _draft = _cfg.get("poster_pending_draft") or {}
+            if _draft.get("awaiting_edit"):
+                await bot.send_message(chat_id, "Агент постинга больше недоступен.")
+                return True
+            continue
 
         # ── Отмена ожидающей записи ───────────────────────────────────────────
         if _cfg.get("template") == "secretary" and text.strip().lower() in {"отмена", "отменить", "cancel"}:

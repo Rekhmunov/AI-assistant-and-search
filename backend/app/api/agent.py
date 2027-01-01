@@ -43,6 +43,8 @@ async def create_agent_thread_endpoint(
     require_agent_eligible(user)
     template = (body.template if body else None) or None
     if template:
+        if template not in TEMPLATE_TITLES:
+            raise HTTPException(status_code=400, detail="Этот агент больше недоступен")
         visibility = await get_template_visibility(db, await get_redis())
         if not is_template_visible_for_user(visibility, template, user.id):
             raise HTTPException(status_code=403, detail="Этот агент сейчас недоступен")
@@ -297,6 +299,8 @@ async def patch_agent_config(
     agent = await get_agent_for_thread(db, thread.id)
     if not agent:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Агент не найден")
+    if str((agent.config or {}).get("template") or "") == "poster":
+        raise HTTPException(status_code=410, detail="Агент постинга больше недоступен")
 
     # Security: these keys must ONLY be set through dedicated verified endpoints.
     # poster_channel_id → only via verify-channel (checks bot + user admin)
@@ -400,6 +404,7 @@ async def get_poster_history(
     search: str = "",
 ):
     """Return post history with pagination and search."""
+    raise HTTPException(status_code=410, detail="Агент постинга больше недоступен")
     result = await db.execute(
         select(Thread).where(
             Thread.id == thread_id,
@@ -442,6 +447,7 @@ async def delete_poster_history_item(
     user: Annotated[User, Depends(get_current_user)],
 ):
     """Delete a single post from history."""
+    raise HTTPException(status_code=410, detail="Агент постинга больше недоступен")
     result = await db.execute(
         select(Thread).where(
             Thread.id == thread_id,
@@ -471,6 +477,7 @@ async def clear_poster_history(
     user: Annotated[User, Depends(get_current_user)],
 ):
     """Delete multiple posts or clear all history. body: {ids?: list[str], all?: bool}"""
+    raise HTTPException(status_code=410, detail="Агент постинга больше недоступен")
     result = await db.execute(
         select(Thread).where(
             Thread.id == thread_id,
@@ -504,6 +511,7 @@ async def generate_poster_post(
     redis_client: redis.Redis = Depends(get_redis),
 ):
     """Generate a one-off post for the poster agent (ignores schedule)."""
+    raise HTTPException(status_code=410, detail="Агент постинга больше недоступен")
     # Billing: post generation uses 1 request from the daily limit
     allowed, _used, _limit = await limiter.check_search_limit(str(user.id), user.plan, user=user)
     if not allowed:
@@ -593,6 +601,7 @@ async def get_pending_draft_status(
     user: Annotated[User, Depends(get_current_user)],
 ):
     """Return current pending draft for the poster agent (for thread polling)."""
+    raise HTTPException(status_code=410, detail="Агент постинга больше недоступен")
     result = await db.execute(
         select(Thread).where(
             Thread.id == thread_id,
@@ -631,11 +640,8 @@ async def poster_draft_action(
     limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
     redis_client: redis.Redis = Depends(get_redis),
 ):
-    """
-    Handle draft actions from the web mini-app:
-    action: 'approve' | 'reject' | 'regen'
-    post_id: str
-    """
+    """Агент постинга снят."""
+    raise HTTPException(status_code=410, detail="Агент постинга больше недоступен")
     action = str(body.get("action", ""))
     post_id = str(body.get("post_id", ""))
 
@@ -938,11 +944,8 @@ async def verify_poster_channel(
     user: Annotated[User, Depends(get_current_user)],
     redis_client: redis.Redis = Depends(get_redis),
 ):
-    """Verify bot + user admin status and save poster_channel_id if OK.
-    
-    Body: {"channel_id": "@channel or numeric ID or link"} (required on first setup)
-    Falls back to stored poster_channel_id when body.channel_id is absent.
-    """
+    """Агент постинга снят."""
+    raise HTTPException(status_code=410, detail="Агент постинга больше недоступен")
     result = await db.execute(
         select(Thread).where(
             Thread.id == thread_id,

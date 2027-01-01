@@ -63,6 +63,8 @@ async def build_interactive_reply(
 ) -> tuple[str, list[dict]]:
     """Возвращает (text, attachments) для send_message."""
     cfg = agent_config(agent)
+    if str(cfg.get("template") or "") == "poster":
+        return "Агент постинга больше недоступен.", []
     mode = interaction_mode(cfg)
     command, args = resolve_command_from_text(text, cfg)
     configured_cmd = cfg.get("dm_command")

@@ -180,8 +180,8 @@ def dispatch_poster_scheduled_task() -> None:
 
 
 async def _dispatch_poster_scheduled_async() -> None:
-    """Проверяет расписание всех активных poster-агентов и генерирует посты по времени."""
-    from datetime import datetime, timezone as _tz, timedelta
+    """Агент постинга снят: расписание больше не публикует посты."""
+    return
 
     settings = get_settings()
     engine = create_async_engine(settings.database_url)

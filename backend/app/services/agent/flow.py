@@ -342,11 +342,7 @@ async def handle_agent_message(
         display_text = text.strip()
         user_msg = await _user_message(db, thread, display_text or "📎")
         if is_poster_hub:
-            reply_text = (
-                "Управление постингом доступно через форму выше ⬆️\n\n"
-                "Используйте кнопку **✏️ Сгенерировать разовый пост** "
-                "или настройте автоматическое расписание в блоке настроек."
-            )
+            reply_text = "Агент постинга больше недоступен."
         elif is_secretary_hub:
             reply_text = (
                 "Управление агентом доступно через форму выше ⬆️\n\n"

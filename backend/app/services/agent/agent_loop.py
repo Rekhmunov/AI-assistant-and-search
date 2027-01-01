@@ -108,6 +108,13 @@ async def run_onboarding_loop(
     file_hint: str = "",
 ) -> LlmTurnResult:
     """Настройка в Glosix: классификатор → специализированный промпт → рефлексия → память."""
+    if str((agent.config or {}).get("template") or "") == "poster":
+        return LlmTurnResult(
+            reply="Агент постинга больше недоступен.",
+            checklist=load_checklist(agent),
+            ready_for_confirmation=False,
+            activate=False,
+        )
     from app.services.agent.classifier import classify_user_intent, get_system_prompt
     from app.services.agent.intent_hints import _extract_max_chat_id
     from app.services.agent.operational import bind_chat_to_current_agent
@@ -309,6 +316,8 @@ async def run_runtime_loop(
     override_runtime_prompt: str | None = None,
 ) -> RuntimeLoopResult:
     """Исполнение в MAX: tools + рефлексия без checklist."""
+    if str((agent.config or {}).get("template") or "") == "poster":
+        return RuntimeLoopResult(text="Агент постинга больше недоступен.")
     spec = load_agent_spec(agent)
     allow_test = True  # активный агент в MAX — пользователь инициировал диалог
 

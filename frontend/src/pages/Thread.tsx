@@ -24,7 +24,6 @@ import { ImageGenProNotice } from "../components/ImageGenProNotice";
 import { ImageGenStatusLine } from "../components/ImageGenStatusLine";
 import { DocGenStatusLine } from "../components/DocGenStatusLine";
 import { AgentActivityLogPanel } from "../components/AgentActivityLogPanel";
-import { PosterSettingsPanel } from "../components/PosterSettingsPanel";
 import { ReminderSettingsPanel } from "../components/ReminderSettingsPanel";
 import { SecretarySettingsPanel } from "../components/SecretarySettingsPanel";
 import { ExpertSettingsPanel } from "../components/ExpertSettingsPanel";
@@ -291,17 +290,6 @@ export function Thread() {
   const isAgentThread = thread?.thread_type === "agent";
   const threadHasPending = Boolean(thread && threadHasPendingAnswer(thread.messages));
 
-  // Poster agent settings form state
-  const posterConfig = thread?.agent_config ?? {};
-  // localPosterOverride: null = use backend value; true/false = user explicitly toggled this session
-  const [localPosterOverride, setLocalPosterOverride] = useState<boolean | null>(null);
-  // Derive enabled state: local override wins; fallback to saved backend value
-  const posterEnabled = localPosterOverride !== null
-    ? localPosterOverride
-    : Boolean(posterConfig?.poster_enabled);
-  const setPosterEnabled = (val: boolean) => setLocalPosterOverride(val);
-  // Reset local override when navigating to a different thread
-  useEffect(() => { setLocalPosterOverride(null); }, [threadId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { data: answerStatus } = useQuery({
     queryKey: ["thread-answer-status", activeThreadKey],
@@ -1205,12 +1193,7 @@ export function Thread() {
           {/* Poster agent: show settings form for poster threads (detected by title prefix) */}
           {isAgentThread && threadId && thread?.title?.startsWith("Постинг") && (
             <div className="poster-settings-wrap">
-              <PosterSettingsPanel
-                threadId={threadId}
-                initialConfig={posterConfig}
-                enabled={posterEnabled}
-                onToggle={setPosterEnabled}
-              />
+              <p>Агент постинга больше недоступен.</p>
             </div>
           )}
 

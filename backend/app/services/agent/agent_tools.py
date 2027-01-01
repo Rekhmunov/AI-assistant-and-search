@@ -95,9 +95,9 @@ async def execute_agent_tool(
         if name == "search_thread_history":
             return await _tool_search_thread_history(db, thread_id=thread_id, args=safe_args)
         if name == "generate_post_draft":
-            return await _tool_generate_post_draft(db, redis_client, agent, bot, safe_args, runtime_chat_id)
+            return {"ok": False, "tool": "generate_post_draft", "error": "Агент постинга больше недоступен"}
         if name == "query_post_history":
-            return _tool_query_post_history(agent)
+            return {"ok": False, "tool": "query_post_history", "error": "Агент постинга больше недоступен"}
         if name == "store_agent_record":
             result = _tool_store_record(agent, safe_args, author=author, chat_id=runtime_chat_id)
             # Для агента «Учет затрат»: автоматически отправляем подтверждение с кнопкой удаления.

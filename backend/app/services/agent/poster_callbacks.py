@@ -56,6 +56,8 @@ async def handle_poster_callback(
         return False
 
     bot = bot or MaxBotService()
+    await bot.answer_callback(callback_id, "Агент постинга больше недоступен.")
+    return True
     parts = payload.split(":")
     if len(parts) < 4:
         return False
@@ -274,6 +276,7 @@ async def handle_poster_edit_input(
     text: str,
     approval_chat_id: int,
 ) -> bool:
+    return False
     draft = get_pending_draft(agent)
     if not draft or not draft.get("awaiting_edit"):
         return False
