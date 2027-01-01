@@ -89,9 +89,11 @@ export function SettingsPage() {
     router: "Маршрутизатор",
   };
 
+  const selectedPromptProvider = llmProvider === "deepseek" ? "deepseek" : "alice_flash";
+
   const visiblePrompts = useMemo(
-    () => prompts.filter((p) => promptProviderOrder.includes(p.provider as (typeof promptProviderOrder)[number])),
-    [prompts],
+    () => prompts.filter((p) => p.provider === selectedPromptProvider || p.provider === "router"),
+    [prompts, selectedPromptProvider],
   );
 
   const promptsByProvider = useMemo(() => {
