@@ -77,12 +77,10 @@ interface DashboardMetrics {
 }
 
 const PROBE_PROVIDERS = [
-  { key: "anthropic", label: "Claude" },
   { key: "deepseek",  label: "DeepSeek" },
   { key: "gigachat",  label: "GigaChat" },
   { key: "perplexity",label: "Perplexity" },
   { key: "yandex",    label: "Яндекс" },
-  { key: "google",    label: "Google" },
 ];
 
 const RECENT_PAGE_SIZE = 30;

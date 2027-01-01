@@ -77,16 +77,6 @@ async def update_settings(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="GIGACHAT_CREDENTIALS не загружен — Free-провайдер GigaChat недоступен.",
                 )
-        if key == "llm_provider" and str(value) == "anthropic_claude":
-            if not env.anthropic_configured:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=(
-                        "ANTHROPIC_API_KEY не загружен в backend. "
-                        "Добавьте ключ в /opt/aisearch/.env и выполните: "
-                        "docker compose -f docker-compose.prod.yml up -d --force-recreate backend worker"
-                    ),
-                )
         if key == "llm_provider" and str(value) == "deepseek":
             if not env.deepseek_configured:
                 raise HTTPException(
@@ -99,12 +89,6 @@ async def update_settings(
                 )
         if key == "agent_llm_provider" and str(value) not in VALID_AGENT_LLM_IDS and str(value) != "":
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Неизвестный LLM-провайдер для агентов")
-        if key == "agent_llm_provider" and str(value) == "anthropic_claude":
-            if not env.anthropic_configured:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="ANTHROPIC_API_KEY не загружен — Claude для агентов недоступен.",
-                )
         if key == "agent_llm_provider" and str(value) == "deepseek":
             if not env.deepseek_configured:
                 raise HTTPException(
@@ -121,18 +105,10 @@ async def update_settings(
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Неизвестный провайдер поиска")
         if key == "vision_provider" and str(value) not in VALID_VISION_IDS:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Неизвестный провайдер vision")
-        if key == "vision_provider" and str(value) == "anthropic_claude":
-            if not env.anthropic_configured:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=(
-                        "ANTHROPIC_API_KEY не загружен в backend — vision через Claude недоступен."
-                    ),
-                )
         if key == "vision_provider" and str(value) == "alice_vlm":
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Alice AI VLM отключена (модель недоступна на серверах Яндекса). Используйте Claude или GigaChat.",
+                detail="Alice AI VLM отключена (модель недоступна на серверах Яндекса). Используйте GigaChat.",
             )
         if key == "vision_provider" and str(value) == "gigachat":
             if not env.gigachat_configured:
@@ -147,18 +123,6 @@ async def update_settings(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Неизвестный провайдер генерации изображений",
             )
-        if key == "video_gen_provider":
-            from app.services.providers.registry import VALID_VIDEO_GEN_IDS
-            if str(value) not in VALID_VIDEO_GEN_IDS:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Неизвестный провайдер генерации видео",
-                )
-            if not env.byteplus_configured:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="BYTEPLUS_API_KEY не настроен — генерация видео недоступна.",
-                )
         if key == "image_gen_provider" and str(value) == "gigachat":
             if not env.gigachat_configured:
                 raise HTTPException(

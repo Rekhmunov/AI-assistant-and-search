@@ -63,7 +63,6 @@ async def resolve_llm_provider_id_for_user(
 # Порядок авто-выбора агентского провайдера когда agent_llm_provider не задан
 _AGENT_FALLBACK_ORDER = [
     ("deepseek", lambda s: s.deepseek_configured),
-    ("anthropic_claude", lambda s: s.anthropic_configured),
     ("gigachat", lambda s: s.gigachat_configured),
     ("yandex_gpt", lambda s: s.yandex_configured),
 ]
@@ -79,7 +78,7 @@ async def resolve_agent_llm_provider_id(
     Приоритет:
       1. Явная настройка agent_llm_provider в админке (если из VALID_AGENT_LLM_IDS).
       2. Текущий llm_provider — если он поддерживает агентов (не Perplexity).
-      3. Авто-фоллбэк: DeepSeek → Claude → GigaChat → Yandex (первый сконфигурированный).
+      3. Авто-фоллбэк: DeepSeek → GigaChat → Yandex (первый сконфигурированный).
     """
     settings = settings or get_settings()
 
@@ -133,8 +132,6 @@ def create_llm_provider(
     settings = settings or get_settings()
     if provider_id == "yandex_gpt":
         return YandexGPTProvider(settings, prompt_store=prompt_store)
-    if provider_id == "anthropic_claude":
-        return AnthropicClaudeProvider(settings, prompt_store=prompt_store)
     if provider_id == "deepseek":
         return DeepSeekProvider(settings, prompt_store=prompt_store)
     if provider_id == "gigachat":
@@ -148,16 +145,12 @@ def create_search_provider(provider_id: str, settings: Settings | None) -> Yande
     settings = settings or get_settings()
     if provider_id == "yandex_search":
         return YandexSearchService(settings)
-    if provider_id == "claude_search":
-        # Claude Search не использует Yandex; возвращаем заглушку,
-        # которая никогда не вызывается когда _is_claude_search=True
-        return YandexSearchService(settings)
     raise ValueError(f"Unknown search provider: {provider_id}")
 
 
 def llm_model_label(llm: ChatLLM, answer_model: str) -> str:
     target = getattr(llm, "label_provider", llm)
-    if isinstance(target, (AnthropicClaudeProvider, DeepSeekProvider, GigaChatProvider, PerplexityProvider)):
+    if isinstance(target, (DeepSeekProvider, GigaChatProvider, PerplexityProvider)):
         return target._model_name(answer_model)  # type: ignore[arg-type]
     return target._model_uri(answer_model)  # type: ignore[arg-type]
 
@@ -166,14 +159,7 @@ def _wrap_llm_fallback(llm_id: str, llm: ChatLLM, settings: Settings, prompt_sto
     import logging
 
     log = logging.getLogger(__name__)
-    if llm_id == "anthropic_claude" and settings.yandex_configured:
-        yandex_llm = YandexGPTProvider(settings, prompt_store=prompt_store)
-        return ClaudeWithYandexFallback(llm, yandex_llm)  # type: ignore[assignment]
-    if llm_id == "anthropic_claude" and not settings.anthropic_configured:
-        log.warning(
-            "llm_provider=anthropic_claude but ANTHROPIC_API_KEY missing — answers use mock, no API calls"
-        )
-    elif llm_id == "deepseek":
+    if llm_id == "deepseek":
         # Lite: DeepSeek выбран основным → GigaChat резервный (если настроен)
         if settings.gigachat_configured:
             fallback_llm = GigaChatProvider(settings, prompt_store=prompt_store)

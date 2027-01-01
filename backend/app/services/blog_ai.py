@@ -353,12 +353,7 @@ async def _generate_blog_image_media(
             "provider_unavailable",
             "Генерация изображений недоступна: настройте GigaChat (GIGACHAT_CREDENTIALS).",
         )
-    if provider_id == "nanab2" and not settings.google_configured:
-        raise ImageGenerationError(
-            "provider_unavailable",
-            "Генерация изображений недоступна: настройте Nano Banana (GOOGLE_API_KEY).",
-        )
-    if provider_id not in ("gigachat", "nanab2"):
+    if provider_id not in ("gigachat",):
         raise ImageGenerationError(
             "provider_unavailable",
             f"Провайдер генерации изображений '{provider_id}' не поддерживается.",

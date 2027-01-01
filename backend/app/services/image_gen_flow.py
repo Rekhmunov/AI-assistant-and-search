@@ -97,16 +97,6 @@ async def stream_image_generation_turn(
             },
         )
         return
-    if provider_id == "nanab2" and not settings.google_configured:
-        yield sse_event(
-            "error",
-            {
-                "code": "image_gen_unavailable",
-                "message": "Nano Banana не настроен на сервере (GOOGLE_API_KEY).",
-            },
-        )
-        return
-
     img_cost = 8 if high_quality else 3
     allowed, used, limit = await limiter.check_search_limit(
         user_id_str, user.plan, user=user, cost=img_cost

@@ -40,7 +40,6 @@ from app.services.entity_image import entity_images_to_json
 from app.services.message_images_column import messages_have_images_column
 from app.services.entity_image_routing import resolve_entity_image_query, wants_entity_images
 from app.services.image_gen_flow import stream_image_generation_turn
-from app.services.video_gen_flow import stream_video_generation_turn
 from app.services.dm_reminder_flow import stream_create_reminder_turn
 from app.services.scan_document_flow import stream_scan_document_turn
 from app.services.message_attachments import attachments_json_from_files
@@ -381,13 +380,6 @@ class SearchFlowService:
                 yield event
             return
 
-        if flow.flow == "video_generate":
-            async for event in stream_video_generation_turn(
-                db, user, limiter, query, thread_id, redis_client,
-            ):
-                yield event
-            return
-
         if flow.flow == "create_reminder":
             async for event in stream_create_reminder_turn(
                 db, user, query, redis_client, llm_lite,
@@ -496,15 +488,7 @@ class SearchFlowService:
                 yield sse_event("error", {"code": "rate_limit", "message": msg})
             return
 
-        # Claude Search доступен только для Pro-пользователей с Claude LLM
-        _is_claude_search = (
-            search_provider_id == "claude_search"
-            and llm_provider_id == "anthropic_claude"
-            and user is not None
-            and getattr(user, "plan", None) == "pro"
-        )
-
-        if llm_provider_id != PERPLEXITY_PROVIDER_ID and not _is_claude_search:
+        if llm_provider_id != PERPLEXITY_PROVIDER_ID:
             if not await limiter.check_global_yandex_limit():
                 await limiter.release_search(user_id_str)
                 yield sse_event("error", {"code": "global_limit", "message": "Сервис временно перегружен"})
@@ -785,76 +769,7 @@ class SearchFlowService:
                         yield sse_event("error", {"code": "vision_unavailable", "message": str(e)})
                         return
 
-                if route.needs_search and _is_claude_search:
-                    # ── Claude Search: только web_search Claude, без Yandex ──────────
-                    from app.services.anthropic_claude import AnthropicClaudeProvider
-                    if not isinstance(llm, AnthropicClaudeProvider):
-                        # Если обёрнут в fallback — пытаемся добраться до провайдера
-                        _inner = getattr(llm, "primary", llm)
-                        if not isinstance(_inner, AnthropicClaudeProvider):
-                            yield sse_event("error", {"code": "claude_search_unavailable", "message": "Claude Search требует Claude как LLM провайдер"})
-                            return
-                        _claude_provider = _inner
-                    else:
-                        _claude_provider = llm
-
-                    from urllib.parse import urlparse as _urlparse
-
-                    def _claude_domain(url: str) -> str:
-                        try:
-                            return _urlparse(url).netloc.replace("www.", "") or url[:40]
-                        except Exception:
-                            return url[:40]
-
-                    def _make_source_item(s: dict) -> dict:
-                        url = s["url"]
-                        return {
-                            "index": s["index"],
-                            "title": s["title"],
-                            "url": url,
-                            "snippet": s.get("snippet", ""),
-                            "display_url": url,
-                            "domain": _claude_domain(url),
-                        }
-
-                    search_q_sent = llm_query[:400]
-                    sources_out: list[dict] = []
-                    _answer_phase_set = False
-
-                    async for event_type, payload in _claude_provider.stream_search_with_claude_sources(
-                        llm_query,
-                        llm_history,
-                        model="pro",
-                    ):
-                        if event_type == "search_query":
-                            # Показываем пользователю что именно Claude ищет
-                            yield sse_event("claude_search_step", {
-                                "step": "searching",
-                                "query": str(payload)[:200],
-                            })
-                        elif event_type == "source":
-                            item = _make_source_item(payload)
-                            sources_out.append(item)
-                            yield sse_event("sources", {"sources": [_make_source_item(s) if "domain" not in s else s for s in sources_out]})
-                            yield sse_event("claude_search_step", {"step": "reading"})
-                        elif event_type == "text":
-                            if not _answer_phase_set:
-                                await update_search_pending(redis_client, thread.id, phase="answering")
-                                yield sse_event("claude_search_step", {"step": "composing"})
-                                _answer_phase_set = True
-                            full_answer += payload
-                            yield sse_event("token", {"text": payload})
-                        elif event_type == "done":
-                            break
-
-                    # Зачищаем блок «Источники:» из текста — они показываются в панели
-                    full_answer = _strip_sources_block(full_answer)
-
-                    # Конвертируем sources_out в sources_json для сохранения в БД
-                    if sources_out:
-                        sources_json = sources_out
-
-                elif route.needs_search and llm_provider_id == PERPLEXITY_PROVIDER_ID:
+                if route.needs_search and llm_provider_id == PERPLEXITY_PROVIDER_ID:
                     rewrite_trace = {
                         "provider": "perplexity",
                         "yandex_search_skipped": True,
@@ -1116,23 +1031,22 @@ class SearchFlowService:
                         yield sse_event("sources", {"sources": sources_json})
 
                 gpt_preview: list[dict[str, str]] = []
-                if not _is_claude_search:  # Claude Search не использует preview
-                    try:
-                        gpt_preview = await build_gpt_messages_preview(
-                            llm,
-                            llm_query=llm_query,
-                            sources=sources,
-                            history=llm_history,
-                            prior_sources_block=prior_sources_block,
-                            needs_search=route.needs_search,
-                            model=route.answer_model,
-                            hint_clarify=hint_clarify,
-                            fact_pack=fact_pack,
-                        )
-                    except Exception:
-                        logger.exception("GPT messages preview failed (non-fatal)")
+                try:
+                    gpt_preview = await build_gpt_messages_preview(
+                        llm,
+                        llm_query=llm_query,
+                        sources=sources,
+                        history=llm_history,
+                        prior_sources_block=prior_sources_block,
+                        needs_search=route.needs_search,
+                        model=route.answer_model,
+                        hint_clarify=hint_clarify,
+                        fact_pack=fact_pack,
+                    )
+                except Exception:
+                    logger.exception("GPT messages preview failed (non-fatal)")
 
-                if llm_provider_id != PERPLEXITY_PROVIDER_ID and not _is_claude_search:
+                if llm_provider_id != PERPLEXITY_PROVIDER_ID:
                     full_answer = ""
                 answer_hint = hint_clarify
                 if image_display_request:
@@ -1156,7 +1070,7 @@ class SearchFlowService:
                         await limiter.release_search(user_id_str)
                         yield sse_event("error", {"code": "vision_unavailable", "message": str(e)})
                         return
-                elif route.needs_search and llm_provider_id != PERPLEXITY_PROVIDER_ID and not _is_claude_search:
+                elif route.needs_search and llm_provider_id != PERPLEXITY_PROVIDER_ID:
                     weak_retrieval = bool(retrieval_trace and not retrieval_trace.get("ok"))
                     grounding_mode = adjust_grounding_for_retrieval(
                         grounding_mode,  # type: ignore[arg-type]
@@ -1230,7 +1144,7 @@ class SearchFlowService:
                                 full_answer = regen_answer
                                 yield sse_event("reset_answer", {})
                                 yield sse_event("token", {"text": regen_answer})
-                elif not _is_claude_search:
+                else:
                     async for chunk in llm.stream_answer_direct(
                         llm_query,
                         llm_history,

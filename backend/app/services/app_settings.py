@@ -16,13 +16,11 @@ from app.services.prompts.defaults import (
 from app.services.llm_runtime import fetch_llm_runtime_status
 from app.services.providers.registry import (
     DEFAULT_IMAGE_GEN_PROVIDER,
-    DEFAULT_VIDEO_GEN_PROVIDER,
     list_agent_llm_providers,
     list_free_llm_providers,
     list_image_gen_providers,
     list_llm_providers,
     list_search_providers,
-    list_video_gen_providers,
     list_vision_providers,
 )
 from app.services.prompts.defaults import DEFAULT_VISION_PROVIDER
@@ -100,6 +98,21 @@ ENV_DEFAULTS: dict[str, str] = {
 }
 
 
+def _retire_provider_setting(key: str, value: Any) -> Any:
+    """Снятые провайдеры больше не выбираются, даже если они остались в базе."""
+    if key == "llm_provider" and value == "anthropic_claude":
+        return DEFAULT_LLM_PROVIDER
+    if key == "agent_llm_provider" and value == "anthropic_claude":
+        return ""
+    if key == "search_provider" and value == "claude_search":
+        return DEFAULT_SEARCH_PROVIDER
+    if key == "vision_provider" and value != DEFAULT_VISION_PROVIDER:
+        return DEFAULT_VISION_PROVIDER
+    if key == "image_gen_provider" and value != DEFAULT_IMAGE_GEN_PROVIDER:
+        return DEFAULT_IMAGE_GEN_PROVIDER
+    return value
+
+
 def _redis_key(key: str) -> str:
     return f"setting:{key}"
 
@@ -140,8 +153,6 @@ def default_for_key(key: str, settings: Settings | None = None) -> Any:
         return DEFAULT_VISION_PROVIDER
     if key == "image_gen_provider":
         return DEFAULT_IMAGE_GEN_PROVIDER
-    if key == "video_gen_provider":
-        return DEFAULT_VIDEO_GEN_PROVIDER
     env_attr = ENV_DEFAULTS.get(key)
     if env_attr and hasattr(settings, env_attr):
         return getattr(settings, env_attr)
@@ -191,7 +202,7 @@ async def get_setting(
     try:
         cached = await redis_client.get(_redis_key(key))
         if cached is not None:
-            return _parse_value(key, cached)
+            return _retire_provider_setting(key, _parse_value(key, cached))
     except Exception:
         pass
 
@@ -203,7 +214,7 @@ async def get_setting(
                 await redis_client.set(_redis_key(row.key), row.value)
             except Exception:
                 pass
-            return _parse_value(key, row.value)
+            return _retire_provider_setting(key, _parse_value(key, row.value))
     except Exception:
         pass
 
@@ -289,10 +300,6 @@ async def list_settings_bundle(db: AsyncSession, redis_client: redis.Redis) -> d
         "image_gen_providers": [
             {"id": x.id, "label": x.label, "configured": x.configured, "hint": x.hint}
             for x in list_image_gen_providers(settings)
-        ],
-        "video_gen_providers": [
-            {"id": x.id, "label": x.label, "configured": x.configured, "hint": x.hint}
-            for x in list_video_gen_providers(settings)
         ],
         "agent_llm_providers": [
             {"id": x.id, "label": x.label, "configured": x.configured, "hint": x.hint}

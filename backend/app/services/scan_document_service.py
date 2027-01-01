@@ -60,19 +60,7 @@ async def process_image_with_ai(
     """
     from app.services.gigachat_image_gen import ImageGenerationError
 
-    if not settings.google_configured:
-        raise ScanError("provider_unavailable", "GOOGLE_API_KEY не настроен. Сканирование недоступно.")
-
-    try:
-        result = await _call_nanabanana(image_bytes, settings)
-        logger.info("scan_ai: success via NanaBanana")
-        return result
-    except ImageGenerationError as exc:
-        raise ScanError(exc.code if hasattr(exc, "code") else "api_error", str(exc)) from exc
-    except ScanError:
-        raise
-    except Exception as exc:
-        raise ScanError("scan_failed", f"Ошибка при обработке изображения: {exc}") from exc
+    raise ScanError("provider_unavailable", "Сканирование документов сейчас недоступно.")
 
 
 async def _call_nanabanana(image_bytes: bytes, settings) -> bytes:

@@ -18,7 +18,6 @@ class ProviderInfo:
 
 def list_llm_providers(settings: Settings) -> list[ProviderInfo]:
     yandex_ok = settings.yandex_configured
-    claude_ok = settings.anthropic_configured
     deepseek_ok = settings.deepseek_configured
     return [
         ProviderInfo(
@@ -27,17 +26,6 @@ def list_llm_providers(settings: Settings) -> list[ProviderInfo]:
             kind="llm",
             configured=yandex_ok,
             hint=None if yandex_ok else "Нужны YANDEX_FOLDER_ID и YANDEX_API_KEY в .env",
-        ),
-        ProviderInfo(
-            id="anthropic_claude",
-            label="Claude (Anthropic)",
-            kind="llm",
-            configured=claude_ok,
-            hint=(
-                "Тот же пайплайн Glosix: Yandex Search + RAG; меняется только LLM."
-                if claude_ok
-                else "Нужен ANTHROPIC_API_KEY в .env"
-            ),
         ),
         ProviderInfo(
             id="deepseek",
@@ -78,7 +66,6 @@ def list_llm_providers(settings: Settings) -> list[ProviderInfo]:
 
 def list_search_providers(settings: Settings) -> list[ProviderInfo]:
     yandex_ok = settings.yandex_configured
-    claude_ok = settings.anthropic_configured
     return [
         ProviderInfo(
             id="yandex_search",
@@ -87,32 +74,21 @@ def list_search_providers(settings: Settings) -> list[ProviderInfo]:
             configured=yandex_ok,
             hint=None if yandex_ok else "Нужны YANDEX_FOLDER_ID и YANDEX_API_KEY в .env",
         ),
-        ProviderInfo(
-            id="claude_search",
-            label="Claude Search (только Claude Pro)",
-            kind="search",
-            configured=claude_ok,
-            hint=None if claude_ok else "Нужен ANTHROPIC_API_KEY в .env + LLM провайдер = Claude",
-        ),
     ]
 
 
-VALID_LLM_IDS = frozenset({"yandex_gpt", "anthropic_claude", "deepseek", "gigachat", "perplexity"})
+VALID_LLM_IDS = frozenset({"yandex_gpt", "deepseek", "gigachat", "perplexity"})
 VALID_FREE_LLM_IDS = frozenset({"deepseek", "gigachat"})
 # Агентам нужен complete_text — Perplexity его не поддерживает
-VALID_AGENT_LLM_IDS = frozenset({"yandex_gpt", "anthropic_claude", "deepseek", "gigachat"})
-VALID_SEARCH_IDS = frozenset({"yandex_search", "claude_search"})
-VALID_VISION_IDS = frozenset({"anthropic_claude", "gigachat"})  # alice_vlm отключена Яндексом
-VALID_IMAGE_GEN_IDS = frozenset({"gigachat", "nanab2"})
+VALID_AGENT_LLM_IDS = frozenset({"yandex_gpt", "deepseek", "gigachat"})
+VALID_SEARCH_IDS = frozenset({"yandex_search"})
+VALID_VISION_IDS = frozenset({"gigachat"})  # alice_vlm отключена Яндексом
+VALID_IMAGE_GEN_IDS = frozenset({"gigachat"})
 DEFAULT_IMAGE_GEN_PROVIDER = "gigachat"
-
-VALID_VIDEO_GEN_IDS = frozenset({"seedance2", "seedance2_fast"})
-DEFAULT_VIDEO_GEN_PROVIDER = "seedance2"
 
 
 def list_image_gen_providers(settings: Settings) -> list[ProviderInfo]:
     giga_ok = settings.gigachat_configured
-    google_ok = settings.google_configured
     return [
         ProviderInfo(
             id="gigachat",
@@ -121,13 +97,6 @@ def list_image_gen_providers(settings: Settings) -> list[ProviderInfo]:
             configured=giga_ok,
             hint=None if giga_ok else "Нужен GIGACHAT_CREDENTIALS в .env",
         ),
-        ProviderInfo(
-            id="nanab2",
-            label="Nano Banana 2 (Gemini 3.1 Flash Image)",
-            kind="image_gen",
-            configured=google_ok,
-            hint=None if google_ok else "Нужен GOOGLE_API_KEY в .env",
-        ),
     ]
 
 
@@ -135,7 +104,7 @@ def list_agent_llm_providers(settings: Settings) -> list[ProviderInfo]:
     """Провайдеры для агентов: все LLM с complete_text (без Perplexity)."""
     all_llm = {p.id: p for p in list_llm_providers(settings)}
     out: list[ProviderInfo] = []
-    for pid in ("deepseek", "anthropic_claude", "gigachat", "yandex_gpt"):
+    for pid in ("deepseek", "gigachat", "yandex_gpt"):
         p = all_llm.get(pid)
         if p:
             out.append(
@@ -170,7 +139,6 @@ def list_free_llm_providers(settings: Settings) -> list[ProviderInfo]:
 
 
 def list_vision_providers(settings: Settings) -> list[ProviderInfo]:
-    claude_ok = settings.anthropic_configured
     giga_ok = settings.gigachat_configured
     return [
         ProviderInfo(
@@ -179,32 +147,5 @@ def list_vision_providers(settings: Settings) -> list[ProviderInfo]:
             kind="vision",
             configured=giga_ok,
             hint=None if giga_ok else "Нужен GIGACHAT_CREDENTIALS в .env",
-        ),
-        ProviderInfo(
-            id="anthropic_claude",
-            label="Claude (vision)",
-            kind="vision",
-            configured=claude_ok,
-            hint=None if claude_ok else "Нужен ANTHROPIC_API_KEY в .env",
-        ),
-    ]
-
-
-def list_video_gen_providers(settings: Settings) -> list[ProviderInfo]:
-    bp_ok = settings.byteplus_configured
-    return [
-        ProviderInfo(
-            id="seedance2",
-            label="Seedance 2.0 (BytePlus, Standard)",
-            kind="video_gen",
-            configured=bp_ok,
-            hint=None if bp_ok else "Нужен BYTEPLUS_API_KEY в .env",
-        ),
-        ProviderInfo(
-            id="seedance2_fast",
-            label="Seedance 2.0 Fast (BytePlus, быстрый)",
-            kind="video_gen",
-            configured=bp_ok,
-            hint=None if bp_ok else "Нужен BYTEPLUS_API_KEY в .env",
         ),
     ]

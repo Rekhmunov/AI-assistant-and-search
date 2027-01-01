@@ -29,7 +29,6 @@ ServiceFlow = Literal[
     "compress_image",
     "image_to_pdf",
     "split_pdf",
-    "video_generate",
     "create_reminder",
     "scan_document",
 ]
@@ -45,7 +44,7 @@ _PERPLEXITY_ROUTER_SYSTEM = """Ты маршрутизатор запросов.
 
 Верни ТОЛЬКО JSON без markdown:
 {
-  "flow": "perplexity" | "chat" | "image_generate" | "image_edit" | "image_compose" | "video_generate" | "export_chat_document" | "compress_pdf" | "convert_pdf" | "compress_image" | "image_to_pdf" | "split_pdf" | "create_reminder",
+  "flow": "perplexity" | "chat" | "image_generate" | "image_edit" | "image_compose" | "export_chat_document" | "compress_pdf" | "convert_pdf" | "compress_image" | "image_to_pdf" | "split_pdf" | "create_reminder",
   "reason": "кратко по-русски"
 }
 
@@ -59,7 +58,6 @@ _PERPLEXITY_ROUTER_SYSTEM = """Ты маршрутизатор запросов.
 - image_generate — нарисовать/сгенерировать новое изображение. Маркеры: «нарисуй», «сгенерируй картинку».
 - image_edit — изменить уже существующее в треде изображение.
 - image_compose — объединить 2+ прикреплённых изображения.
-- video_generate — создать видеоролик. Маркеры: «сгенерируй видео», «создай ролик».
 - export_chat_document — оформить написанный в треде текст как документ.
 - compress_pdf / convert_pdf / split_pdf — ТОЛЬКО когда прикреплён файл И есть явная команда.
 - compress_image / image_to_pdf — ТОЛЬКО когда прикреплён файл И есть явная команда.
@@ -85,7 +83,7 @@ _ROUTER_SYSTEM = """Ты маршрутизатор запросов в Glosix (
 
 Верни ТОЛЬКО JSON без markdown:
 {
-  "flow": "search_rag" | "chat" | "image_generate" | "image_edit" | "image_compose" | "export_chat_document" | "compress_pdf" | "convert_pdf" | "compress_image" | "image_to_pdf" | "split_pdf" | "video_generate" | "create_reminder",
+  "flow": "search_rag" | "chat" | "image_generate" | "image_edit" | "image_compose" | "export_chat_document" | "compress_pdf" | "convert_pdf" | "compress_image" | "image_to_pdf" | "split_pdf" | "create_reminder",
   "needs_search": true/false,
   "answer_model": "lite" | "pro",
   "reason": "кратко по-русски",
@@ -143,9 +141,6 @@ force_yandex = false:
 - export_chat_document — оформить УЖЕ написанный в переписке текст (ответ выше, текст выше, преобразуй в markdown). Не переписывать содержание.
 - compress_pdf — пользователь ЯВНО просит сжать конкретный PDF-файл (прикреплён или упомянут). НЕ использовать если это вопрос о возможностях («умеешь ли», «можешь ли», «что умеешь»).
 - convert_pdf — пользователь ЯВНО просит конвертировать конкретный PDF в JPG. НЕ использовать если это вопрос о возможностях.
-- video_generate — пользователь просит создать/сгенерировать ВИДЕО, видеоролик, видеоклип, анимацию.
-  Явные маркеры: «сгенерируй видео», «создай видеоролик», «сделай видео», «видеоклип», «анимацию».
-  НЕ использовать для изображений (→ image_generate) или вопросов о видео (→ search_rag).
 - create_reminder — пользователь просит создать напоминание для себя.
   Явные маркеры: «напомни мне», «поставь напоминание», «напоминание на», «remind me», «не забыть», «напомни завтра», «напомни через».
   Обязательно: есть конкретное время или интервал («завтра», «через час», «в 15:00», «каждый понедельник»).
@@ -235,7 +230,6 @@ def _parse_flow_response(raw: str) -> LlmFlowDecision | None:
         "compress_image",
         "image_to_pdf",
         "split_pdf",
-        "video_generate",
         "create_reminder",
     ):
         return None
@@ -389,7 +383,7 @@ async def resolve_service_flow_perplexity_pro(
         # Текстовые/поисковые запросы → Perplexity Agent API, effort low (needs_search=True)
         if flow_val == "perplexity" or flow_val not in (
             "chat", "image_generate", "image_edit", "image_compose",
-            "video_generate", "export_chat_document",
+            "export_chat_document",
             "compress_pdf", "convert_pdf", "compress_image",
             "image_to_pdf", "split_pdf", "create_reminder",
         ):

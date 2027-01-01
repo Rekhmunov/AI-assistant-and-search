@@ -78,22 +78,11 @@ async def stream_image_edit_turn(
         })
         return
 
-    # ── Check provider ──
-    provider_id = await resolve_image_gen_provider_id(db, redis_client)
-    if provider_id != "nanab2":
-        yield sse_event("error", {
-            "code": "image_gen_unavailable",
-            "message": "Редактирование изображений доступно только с провайдером Nano Banana 2. "
-                       "В настройках администратора выберите Nano Banana 2.",
-        })
-        return
-
-    if not settings.google_configured:
-        yield sse_event("error", {
-            "code": "image_gen_unavailable",
-            "message": "Nano Banana не настроен на сервере (GOOGLE_API_KEY).",
-        })
-        return
+    yield sse_event("error", {
+        "code": "image_gen_unavailable",
+        "message": "Редактирование и объединение изображений сейчас недоступны.",
+    })
+    return
 
     # ── Rate limit ──
     allowed, _used, _limit = await limiter.check_search_limit(user_id_str, user.plan, user=user, cost=3)
