@@ -483,19 +483,13 @@ export function SettingsPage() {
                 <input type="checkbox" checked={Boolean(settings.site_closed)}
                   onChange={(e) => setSettings({ ...settings, site_closed: e.target.checked })}
                   disabled={!can("settings:write")} />
-                <span className="checkbox-text">
-                  Закрыть сайт для всех
-                  <span className="hint-inline">Браузер увидит страницу «Сайт временно закрыт». Мини-приложение MAX, админка, оплата и бот продолжают работать.</span>
-                </span>
+                <span className="checkbox-text">Закрыть сайт для всех</span>
               </label>
               <label className="checkbox">
                 <input type="checkbox" checked={Boolean(settings.pro_purchase_disabled)}
                   onChange={(e) => setSettings({ ...settings, pro_purchase_disabled: e.target.checked })}
                   disabled={!can("settings:write")} />
-                <span className="checkbox-text">
-                  Запрет покупки подписки Pro
-                  <span className="hint-inline">Кнопка «Перейти на Pro» покажет сообщение; оплата через ЮKassa заблокирована</span>
-                </span>
+                <span className="checkbox-text">Запрет покупки подписки Pro</span>
               </label>
             </div>
           )}
