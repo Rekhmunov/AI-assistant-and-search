@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 from app.core.config import Settings
-from app.services.alice_flash import AliceFlashProvider, _text_from_chat_json
+from app.services.alice_flash import AliceFlashProvider, _stream_piece, _text_from_chat_json
 
 
 def _provider() -> AliceFlashProvider:
@@ -17,6 +17,17 @@ def _provider() -> AliceFlashProvider:
 
 def test_chat_json_reads_openai_content():
     assert _text_from_chat_json({"choices": [{"message": {"content": "  ок  "}}]}) == "ок"
+
+
+def test_stream_piece_keeps_deltas_and_trims_cumulative_text():
+    piece, accumulated = _stream_piece("Привет", "")
+    assert piece == "Привет"
+    piece, accumulated = _stream_piece(", мир", accumulated)
+    assert piece == ", мир"
+    assert accumulated == "Привет, мир"
+    piece, accumulated = _stream_piece("Привет, мир!", accumulated)
+    assert piece == "!"
+    assert accumulated == "Привет, мир!"
 
 
 @pytest.mark.asyncio
@@ -57,6 +68,7 @@ async def test_complete_text_posts_chat_completions(monkeypatch):
     assert text == "ответ"
     assert captured["url"] == "https://ai.api.cloud.yandex.net/v1/chat/completions"
     assert captured["headers"]["Authorization"] == "Api-Key key"
+    assert captured["headers"]["OpenAI-Project"] == "folder"
     assert captured["headers"]["x-folder-id"] == "folder"
     assert captured["json"]["model"] == "gpt://folder/aliceai-llm-flash"
     assert captured["json"]["messages"] == [{"role": "user", "content": "привет"}]

@@ -221,7 +221,7 @@ export function SettingsPage() {
                   onChange={(e) => setSettings({ ...settings, agent_llm_provider: e.target.value })}
                   disabled={!can("settings:write")}
                 >
-                  <option value="">Авто (DeepSeek → Yandex)</option>
+                  <option value="">Авто (DeepSeek → Alice Flash)</option>
                   {(agentLlmProviders.length ? agentLlmProviders : llmProviders.filter((p) => p.id !== "perplexity")).map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.label}

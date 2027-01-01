@@ -22,7 +22,7 @@ from app.services.page_depth import (
 from app.services.source_ranking import rank_sources
 from app.services.providers.factory import ChatLLM
 from app.services.yandex_errors import YandexServiceError
-from app.services.yandex_gpt import YandexGPTProvider
+from app.services.alice_flash import AliceFlashProvider
 from app.services.yandex_search import YandexSearchService
 
 logger = logging.getLogger(__name__)
@@ -49,7 +49,7 @@ class FactPipeline:
         sites_queue: "asyncio.Queue[list[str]] | None" = None,
     ) -> None:
         self.search = search or YandexSearchService()
-        self.llm = llm or YandexGPTProvider()
+        self.llm = llm or AliceFlashProvider()
         self.orchestrator = FactOrchestrator()
         self.sites_queue = sites_queue  # домены после Yandex Search → для UI
 

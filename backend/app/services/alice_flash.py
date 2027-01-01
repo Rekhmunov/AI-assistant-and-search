@@ -53,17 +53,39 @@ def _text_from_chat_json(data: dict) -> str:
     return ""
 
 
+def _content_text(content: object) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for item in content:
+            if isinstance(item, dict) and item.get("type") == "text":
+                parts.append(str(item.get("text") or ""))
+            elif isinstance(item, str):
+                parts.append(item)
+        return "".join(parts)
+    return ""
+
+
 def _delta_text(event: dict) -> str:
     choices = event.get("choices") or []
     if not choices:
         return ""
     delta = choices[0].get("delta") or {}
-    content = delta.get("content")
-    if isinstance(content, str):
-        return content
+    text = _content_text(delta.get("content"))
+    if text:
+        return text
     message = choices[0].get("message") or {}
-    text = message.get("content")
-    return text if isinstance(text, str) else ""
+    return _content_text(message.get("content"))
+
+
+def _stream_piece(text: str, accumulated: str) -> tuple[str, str]:
+    """Yandex обычно шлёт дельту. Если пришёл уже накопленный текст, берём только хвост."""
+    if not text:
+        return "", accumulated
+    if accumulated and text.startswith(accumulated) and len(text) > len(accumulated):
+        return text[len(accumulated):], text
+    return text, accumulated + text
 
 
 class AliceFlashProvider(YandexGPTProvider):
@@ -84,6 +106,8 @@ class AliceFlashProvider(YandexGPTProvider):
         }
         folder = (self.settings.yandex_folder_id or "").strip()
         if folder:
+            # OpenAI-совместимый API AI Studio берёт каталог из OpenAI-Project.
+            headers["OpenAI-Project"] = folder
             headers["x-folder-id"] = folder
         return headers
 
@@ -139,6 +163,7 @@ class AliceFlashProvider(YandexGPTProvider):
             "stream": True,
         }
         yielded = False
+        accumulated = ""
         try:
             async with httpx.AsyncClient(timeout=120.0) as client:
                 async with client.stream(
@@ -160,10 +185,10 @@ class AliceFlashProvider(YandexGPTProvider):
                             event = json.loads(raw)
                         except json.JSONDecodeError:
                             continue
-                        text = _delta_text(event)
-                        if text:
+                        piece, accumulated = _stream_piece(_delta_text(event), accumulated)
+                        if piece:
                             yielded = True
-                            yield text
+                            yield piece
         except YandexServiceError:
             raise
         except httpx.HTTPError as e:

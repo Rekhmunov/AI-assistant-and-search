@@ -190,8 +190,8 @@ async def _collect_health_diagnostics(db: AsyncSession) -> dict:
         "perplexity_configured": settings.perplexity_configured,
         "llm_runtime": llm_runtime,
         "yandex_models": {
-            "lite": settings.yandex_gpt_lite_model,
-            "pro": settings.yandex_gpt_pro_model,
+            "lite": settings.yandex_alice_flash_model,
+            "pro": settings.yandex_alice_flash_model,
         },
         "anthropic_models": {
             "lite": settings.anthropic_model_lite,

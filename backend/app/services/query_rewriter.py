@@ -11,7 +11,7 @@ from app.services.prompts.defaults import REWRITER_SYSTEM, REWRITER_USER
 from app.services.search_query import normalize_user_query
 from app.services.providers.factory import ChatLLM
 from app.services.thread_context import ThreadContext, format_history_compact
-from app.services.yandex_gpt import YandexGPTProvider
+from app.services.alice_flash import AliceFlashProvider
 
 logger = logging.getLogger(__name__)
 
@@ -148,7 +148,7 @@ def _parse_rewrite_json(text: str, fallback_query: str) -> RewriteResult | None:
 
 class QueryRewriter:
     def __init__(self, llm: ChatLLM | None = None):
-        self.llm = llm or YandexGPTProvider()
+        self.llm = llm or AliceFlashProvider()
 
     async def rewrite(self, query: str, ctx: ThreadContext) -> RewriteResult:
         query = normalize_user_query(query)
