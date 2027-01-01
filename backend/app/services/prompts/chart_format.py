@@ -1,10 +1,6 @@
-"""Инструкции для inline-графиков в ответах (блок ```chart, GlosixChart v1)."""
+"""Общие правила формата ответа."""
 
 from __future__ import annotations
-
-ANSWER_CHART_FORMAT = """
-Если просят график, добавь один блок ```chart с JSON: {"type":"bar","labels":["Янв"],"series":[{"name":"Ряд","values":[1]}]}.
-type: bar, line или pie. Числа бери только из запроса, файла, источников или истории."""
 
 ANSWER_UI_FORMAT = """
 Формат:

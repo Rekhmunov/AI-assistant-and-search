@@ -31,7 +31,7 @@ def test_anthropic_answer_prompts_separate_from_deepseek():
     )
     assert "Claude" in PROMPT_DEFAULTS["anthropic_claude_answer_search"]
     assert "[n]" in PROMPT_DEFAULTS["deepseek_answer_search"]
-    assert "```chart" in PROMPT_DEFAULTS["deepseek_answer_search"]
+    assert "```chart" not in PROMPT_DEFAULTS["deepseek_answer_search"]
 
 
 def test_deepseek_search_shares_glosix_rules_with_alice():
