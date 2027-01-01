@@ -263,6 +263,9 @@ class RateLimiter:
 
     async def check_doc_gen_allowed(self, user_id: str, user: User) -> tuple[bool, int, int]:
         used, limit = await self.get_doc_gen_usage(user_id, user)
+        # У Pro скачивание документов не ограничено отдельным счётчиком.
+        if user.plan == Plan.PRO and not (user.guest_key and not user.email):
+            return True, used, limit
         if limit <= 0:
             return False, used, limit
         return used < limit, used, limit
