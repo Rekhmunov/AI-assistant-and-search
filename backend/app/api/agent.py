@@ -1524,6 +1524,34 @@ async def list_reminders(
     return {"reminders": [_agent_to_reminder_out(a) for a in sub_agents]}
 
 
+@router.get("/threads/{thread_id}/reminder-groups")
+async def list_reminder_groups_endpoint(
+    thread_id: UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
+):
+    """Группы, где текущий пользователь и бот сейчас администраторы."""
+    from app.services.agent.access import require_agent_eligible
+    from app.services.agent.reminder_groups import list_reminder_groups
+    from app.services.bot import MaxBotService
+
+    require_agent_eligible(user)
+    await _get_hub_and_reminder_agents(db, thread_id, user)
+    if not user.max_user_id:
+        return {
+            "groups": [],
+            "hint": "Привяжите аккаунт MAX в профиле, чтобы выбрать группу.",
+        }
+    groups = await list_reminder_groups(db, user, MaxBotService())
+    hint = ""
+    if not groups:
+        hint = (
+            "Нет групп, где вы и бот сейчас администраторы. "
+            "Добавьте бота в группу, сделайте его администратором и откройте форму снова."
+        )
+    return {"groups": groups, "hint": hint}
+
+
 @router.post("/threads/{thread_id}/reminders")
 async def create_reminder(
     thread_id: UUID,

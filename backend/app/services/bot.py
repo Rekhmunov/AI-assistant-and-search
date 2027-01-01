@@ -637,6 +637,39 @@ class MaxBotService:
         members = data.get("members") if isinstance(data, dict) else None
         return members if isinstance(members, list) else []
 
+    async def get_bot_chat_membership(self, chat_id: int) -> dict | None:
+        """GET /chats/{chatId}/members/me — членство и права самого бота."""
+        if not self.settings.bot_token.strip():
+            return None
+
+        async def _get():
+            async with self._http_client(timeout=30.0) as client:
+                return await client.get(
+                    f"{self._api_base()}/chats/{int(chat_id)}/members/me",
+                    headers=self._auth_headers(json_body=False),
+                )
+
+        try:
+            response = await self._request_with_rate_limit(_get)
+        except httpx.HTTPError as exc:
+            logger.warning("MAX get_bot_chat_membership network error chat_id=%s: %s", chat_id, exc)
+            return None
+        if response.status_code in {403, 404}:
+            return {"is_admin": False, "is_owner": False, "status_code": response.status_code}
+        if not response.is_success:
+            logger.warning(
+                "MAX get_bot_chat_membership failed chat_id=%s HTTP %s: %s",
+                chat_id,
+                response.status_code,
+                response.text[:300],
+            )
+            return None
+        try:
+            data = response.json()
+        except ValueError:
+            return None
+        return data if isinstance(data, dict) else None
+
     async def check_bot_is_group_admin(self, chat_id: int) -> bool | None:
         """
         Проверяет, является ли бот администратором группы/канала.
