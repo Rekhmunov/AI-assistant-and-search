@@ -10,8 +10,7 @@ from starlette.responses import Response
 
 _SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
-    # X-Frame-Options убран — управляется через CSP frame-ancestors (выше)
-    # "X-Frame-Options": "SAMEORIGIN",
+    "X-Frame-Options": "SAMEORIGIN",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "camera=(), microphone=(self), geolocation=()",
     "Cross-Origin-Opener-Policy": "same-origin",
@@ -20,16 +19,16 @@ _SECURITY_HEADERS = {
     # unsafe-inline нужен для vite-inject стилей; nonce-based CSP — следующий шаг
     "Content-Security-Policy": (
         "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline' https://mc.yandex.ru; "
+        "script-src 'self' 'unsafe-inline' https://st.max.ru https://mc.yandex.ru; "
         "style-src 'self' 'unsafe-inline'; "
         "img-src 'self' data: https: blob:; "
         "media-src 'self' blob: https:; "
         # connect-src включает любые источники откуда фронт делает fetch
         # (api.glosix.ru, mc.yandex.ru, а также MAX WebApp SDK endpoints)
         "connect-src 'self' https: wss:; "
-        # frame-ancestors: разрешаем любой источник т.к. MAX Desktop (QtWebEngine)
-        # может иметь frame parent типа app:// / file:// не покрытый явным списком
-        "frame-ancestors *; "
+        # Миниапп MAX открывается как отдельный документ, блог не должен
+        # встраиваться на чужих сайтах.
+        "frame-ancestors 'self'; "
         "object-src 'none'; "
         "base-uri 'self';"
     ),

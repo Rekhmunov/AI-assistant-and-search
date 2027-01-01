@@ -4,10 +4,9 @@ import logging
 import re
 from html import unescape
 
-import httpx
-
 from app.services.llm_provider import SearchSource
 from app.services.page_cache import get_cached_page_text, set_cached_page_text
+from app.services.safe_http import UnsafeURL, safe_get
 
 logger = logging.getLogger(__name__)
 
@@ -32,16 +31,19 @@ async def _fetch_page_html(url: str) -> str:
     if not url or not url.startswith(("http://", "https://")):
         return ""
     try:
-        async with httpx.AsyncClient(
+        response = await safe_get(
+            url,
             timeout=_TIMEOUT,
-            follow_redirects=True,
             headers={"User-Agent": "GlosixBot/1.0 (+https://glosix.app)"},
-        ) as client:
-            response = await client.get(url)
-            response.raise_for_status()
-            raw = response.content[:_MAX_BYTES]
-            charset = response.charset_encoding or "utf-8"
-            return raw.decode(charset, errors="replace")
+            max_bytes=_MAX_BYTES,
+        )
+        response.raise_for_status()
+        raw = response.content[:_MAX_BYTES]
+        charset = response.charset_encoding or "utf-8"
+        return raw.decode(charset, errors="replace")
+    except UnsafeURL:
+        logger.info("Blocked non-public page fetch for %s", url[:180])
+        return ""
     except Exception:
         logger.debug("Page fetch failed for %s", url, exc_info=True)
         return ""

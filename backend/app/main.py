@@ -10,6 +10,7 @@ from app.api import api_router
 from app.api.blog_pages import router as blog_pages_router
 from app.api.site import router as site_router
 from app.core.config import get_settings
+from app.core.request_security import verify_allowed_origin
 from app.middleware.private_api_headers import PrivateApiHeadersMiddleware
 from app.middleware.security_headers import SecurityHeadersMiddleware
 from app.middleware.site_closed import SiteClosedMiddleware
@@ -47,7 +48,14 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     settings = get_settings()
     assert_production_security(settings)
-    app = FastAPI(title=settings.app_name, lifespan=lifespan)
+    hide_docs = settings.environment.strip().lower() == "production"
+    app = FastAPI(
+        title=settings.app_name,
+        lifespan=lifespan,
+        docs_url=None if hide_docs else "/docs",
+        redoc_url=None if hide_docs else "/redoc",
+        openapi_url=None if hide_docs else "/openapi.json",
+    )
 
     app.add_middleware(
         CORSMiddleware,
@@ -60,6 +68,19 @@ def create_app() -> FastAPI:
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(PrivateApiHeadersMiddleware)
     app.add_middleware(SiteClosedMiddleware)
+
+    @app.middleware("http")
+    async def admin_mutation_origin(request: Request, call_next):
+        if request.url.path.startswith("/api/admin") and request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+            try:
+                verify_allowed_origin(request)
+            except Exception as exc:
+                from fastapi import HTTPException
+
+                if isinstance(exc, HTTPException):
+                    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+                raise
+        return await call_next(request)
 
     @app.middleware("http")
     async def log_voice_requests(request: Request, call_next):

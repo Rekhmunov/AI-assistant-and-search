@@ -38,6 +38,46 @@ def sniff_ext_from_bytes(data: bytes) -> str | None:
     return None
 
 
+def _looks_like_zip(data: bytes) -> bool:
+    return data.startswith(b"PK\x03\x04") or data.startswith(b"PK\x05\x06") or data.startswith(b"PK\x07\x08")
+
+
+def _looks_like_ole(data: bytes) -> bool:
+    return data.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1")
+
+
+def _looks_like_pdf(data: bytes) -> bool:
+    return b"%PDF" in data[:1024]
+
+
+def _looks_like_text(data: bytes) -> bool:
+    sample = data[:8192]
+    if b"\x00" in sample:
+        return False
+    if sniff_ext_from_bytes(data) or _looks_like_zip(data) or _looks_like_ole(data) or _looks_like_pdf(data):
+        return False
+    return True
+
+
+def content_matches_extension(ext: str, data: bytes) -> bool:
+    """True when file bytes match the declared upload type."""
+    kind = "jpg" if ext == "jpeg" else ext
+    sniffed = sniff_ext_from_bytes(data)
+    if kind in {"jpg", "png", "webp", "heic", "heif"}:
+        if kind in {"heic", "heif"}:
+            return sniffed == "heic"
+        return sniffed == kind
+    if kind == "pdf":
+        return _looks_like_pdf(data)
+    if kind in {"docx", "xlsx"}:
+        return _looks_like_zip(data)
+    if kind == "xls":
+        return _looks_like_ole(data) or _looks_like_zip(data)
+    if kind in {"txt", "md", "json", "csv"}:
+        return _looks_like_text(data)
+    return False
+
+
 def resolve_upload_extension(
     filename: str,
     content_type: str | None,
@@ -46,6 +86,10 @@ def resolve_upload_extension(
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if ext == "jpeg":
         ext = "jpg"
+    sniffed = sniff_ext_from_bytes(data)
+    # MAX иногда присылает фото с чужим расширением. Берём тип по сигнатуре.
+    if sniffed in ALLOWED_EXT and ext in IMAGE_EXT | {"heic", "heif", ""}:
+        return sniffed
     if ext in ALLOWED_EXT:
         return ext
 
@@ -55,7 +99,6 @@ def resolve_upload_extension(
         if mapped:
             return mapped
 
-    sniffed = sniff_ext_from_bytes(data)
     if sniffed:
         return sniffed
 

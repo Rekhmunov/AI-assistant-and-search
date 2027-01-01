@@ -27,6 +27,7 @@ from app.services.file_format import (
     ALLOWED_EXT,
     UNSUPPORTED_FORMAT_MESSAGE,
     normalize_filename,
+    content_matches_extension,
     resolve_upload_extension,
 )
 from app.services.file_parser import DOCUMENT_EXT, IMAGE_EXT, extract_text, ocr_image_bytes, prepare_image_for_ocr
@@ -386,7 +387,7 @@ async def upload_file(
         )
 
     ext = resolve_upload_extension(filename, file.content_type, data)
-    if ext not in ALLOWED_EXT:
+    if ext not in ALLOWED_EXT or not content_matches_extension(ext, data):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=UNSUPPORTED_FORMAT_MESSAGE,

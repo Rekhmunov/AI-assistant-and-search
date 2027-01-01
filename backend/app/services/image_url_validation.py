@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from urllib.parse import urljoin
 
 import httpx
+
+from app.services.safe_http import UnsafeURL, ensure_public_http_url
 
 logger = logging.getLogger(__name__)
 
@@ -33,11 +36,25 @@ async def validate_image_url(
     url: str,
     *,
     timeout: float,
+    redirects_left: int = 4,
 ) -> bool:
     if not url.startswith("https://"):
         return False
     try:
-        async with client.stream("GET", url, follow_redirects=True, timeout=timeout) as resp:
+        await ensure_public_http_url(url)
+        async with client.stream("GET", url, follow_redirects=False, timeout=timeout) as resp:
+            if resp.is_redirect:
+                if redirects_left <= 0:
+                    return False
+                location = urljoin(url, resp.headers.get("location") or "")
+                if not location.startswith("https://"):
+                    return False
+                return await validate_image_url(
+                    client,
+                    location,
+                    timeout=timeout,
+                    redirects_left=redirects_left - 1,
+                )
             if resp.status_code != 200:
                 return False
             content_type = (resp.headers.get("content-type") or "").split(";")[0].strip().lower()
@@ -53,6 +70,9 @@ async def validate_image_url(
             if not _magic_is_image(bytes(buf)):
                 return False
             return True
+    except UnsafeURL:
+        logger.info("Blocked non-public image URL: %s", url[:120])
+        return False
     except Exception:
         logger.debug("Image URL validation failed: %s", url[:120], exc_info=True)
         return False
@@ -78,7 +98,7 @@ async def filter_valid_image_urls(
 
     async with httpx.AsyncClient(
         headers={"User-Agent": "Glosix/1.0 (+https://glosix.ru)"},
-        follow_redirects=True,
+        follow_redirects=False,
     ) as client:
 
         async def check(item: tuple[str, str, str, int | None, int | None]) -> None:

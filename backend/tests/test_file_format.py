@@ -1,4 +1,4 @@
-from app.services.file_format import resolve_upload_extension, sniff_ext_from_bytes
+from app.services.file_format import content_matches_extension, resolve_upload_extension, sniff_ext_from_bytes
 
 
 def test_sniff_jpeg():
@@ -17,3 +17,14 @@ def test_resolve_extension_from_mime_without_ext():
 def test_resolve_extension_heic_sniff():
     data = b"\x00" * 4 + b"ftyp" + b"heic" + b"\x00" * 40
     assert resolve_upload_extension("photo", None, data) == "heic"
+
+
+def test_rejects_pdf_extension_with_foreign_bytes():
+    assert content_matches_extension("pdf", b"<html>not a pdf</html>") is False
+    assert content_matches_extension("pdf", b"%PDF-1.4\n") is True
+
+
+def test_jpeg_bytes_win_over_wrong_photo_extension():
+    data = b"\xff\xd8\xff\xe0" + b"\x00" * 20
+    assert resolve_upload_extension("photo.png", "image/png", data) == "jpg"
+    assert content_matches_extension("jpg", data) is True

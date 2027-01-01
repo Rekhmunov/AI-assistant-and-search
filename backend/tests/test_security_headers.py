@@ -20,5 +20,7 @@ def test_security_headers_middleware():
 
     response = asyncio.run(run())
     assert response.headers.get("X-Content-Type-Options") == "nosniff"
-    assert response.headers.get("X-Frame-Options") == "DENY"
+    assert response.headers.get("X-Frame-Options") == "SAMEORIGIN"
+    assert "frame-ancestors 'self'" in (response.headers.get("Content-Security-Policy") or "")
+    assert "frame-ancestors *" not in (response.headers.get("Content-Security-Policy") or "")
     assert response.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"

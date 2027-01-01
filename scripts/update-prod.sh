@@ -81,6 +81,40 @@ _nginx_needs_render() {
   return 1
 }
 
+_nginx_pass_real_ip() {
+  local conf="nginx/nginx.prod.conf"
+  [ -f "$conf" ] || return 0
+  if grep -q 'glosix_client_ip' "$conf"; then
+    return 0
+  fi
+  if ! grep -q 'proxy_set_header X-Real-IP $remote_addr;' "$conf"; then
+    return 0
+  fi
+  echo "==> nginx.prod.conf: передаём реальный IP посетителя, а не адрес прокси"
+  python3 - "$conf" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text()
+needle = "resolver 127.0.0.11 valid=10s ipv6=off;\n"
+insert = needle + """
+map $http_x_real_ip $glosix_client_ip {
+    default $http_x_real_ip;
+    ""      $remote_addr;
+}
+"""
+if "map $http_x_real_ip $glosix_client_ip" not in text:
+    if needle in text:
+        text = text.replace(needle, insert, 1)
+    else:
+        text = insert + "\n" + text
+text = text.replace("proxy_set_header X-Real-IP $remote_addr;", "proxy_set_header X-Real-IP $glosix_client_ip;")
+path.write_text(text)
+PY
+}
+
+_nginx_pass_real_ip
+
 if _nginx_needs_render; then
   if [ -f hosting.config ]; then
     echo "==> nginx.prod.conf: render from hosting.config"
