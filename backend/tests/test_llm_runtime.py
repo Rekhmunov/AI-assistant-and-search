@@ -115,5 +115,9 @@ class TestLlmRuntime(unittest.TestCase):
             def perplexity_configured(self):
                 return False
 
-        st = build_llm_runtime_status("yandex_gpt", S())  # type: ignore[arg-type]
+            @property
+            def yandex_configured(self):
+                return True
+    
+        st = build_llm_runtime_status("alice_flash", S())  # type: ignore[arg-type]
         self.assertIsNone(st["hint"])

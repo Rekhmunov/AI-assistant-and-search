@@ -11,6 +11,7 @@ from app.services.deepseek import DeepSeekProvider
 from app.services.facts.models import FactPack
 from app.services.llm_provider import SearchSource
 from app.services.yandex_errors import YandexServiceError
+from app.services.alice_flash import AliceFlashProvider
 from app.services.yandex_gpt import YandexGPTProvider
 
 logger = logging.getLogger(__name__)
@@ -169,7 +170,7 @@ class ClaudeWithYandexFallback:
     def __init__(
         self,
         primary: AnthropicClaudeProvider,
-        fallback: YandexGPTProvider,
+        fallback: YandexGPTProvider | AliceFlashProvider,
     ) -> None:
         self.primary = primary
         self.fallback = fallback
@@ -310,22 +311,22 @@ class ClaudeWithYandexFallback:
 
 
 class DeepSeekWithYandexFallback:
-    """Прокси: сначала DeepSeek, при YandexServiceError — Yandex GPT (если настроен)."""
+    """Прокси: сначала DeepSeek, при ошибке — Alice AI LLM Flash (если настроен)."""
 
     prompt_namespace = "deepseek"
 
     def __init__(
         self,
         primary: DeepSeekProvider,
-        fallback: YandexGPTProvider,
+        fallback: YandexGPTProvider | AliceFlashProvider,
     ) -> None:
         self.primary = primary
         self.fallback = fallback
         self.prompts = primary.prompts
-        self._last_label_provider: DeepSeekProvider | YandexGPTProvider = primary
+        self._last_label_provider: DeepSeekProvider | YandexGPTProvider | AliceFlashProvider = primary
 
     @property
-    def label_provider(self) -> DeepSeekProvider | YandexGPTProvider:
+    def label_provider(self) -> DeepSeekProvider | YandexGPTProvider | AliceFlashProvider:
         return self._last_label_provider
 
     async def get_prompt(self, suffix: str, default: str) -> str:

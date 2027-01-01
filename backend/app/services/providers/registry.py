@@ -21,8 +21,8 @@ def list_llm_providers(settings: Settings) -> list[ProviderInfo]:
     deepseek_ok = settings.deepseek_configured
     return [
         ProviderInfo(
-            id="yandex_gpt",
-            label="Yandex GPT",
+            id="alice_flash",
+            label="Alice AI LLM Flash",
             kind="llm",
             configured=yandex_ok,
             hint=None if yandex_ok else "Нужны YANDEX_FOLDER_ID и YANDEX_API_KEY в .env",
@@ -54,10 +54,10 @@ def list_search_providers(settings: Settings) -> list[ProviderInfo]:
     ]
 
 
-VALID_LLM_IDS = frozenset({"yandex_gpt", "deepseek"})
+VALID_LLM_IDS = frozenset({"alice_flash", "deepseek"})
 VALID_FREE_LLM_IDS = frozenset({"deepseek"})
 # Агентам нужен complete_text — Perplexity его не поддерживает
-VALID_AGENT_LLM_IDS = frozenset({"yandex_gpt", "deepseek"})
+VALID_AGENT_LLM_IDS = frozenset({"alice_flash", "deepseek"})
 VALID_SEARCH_IDS = frozenset({"yandex_search"})
 VALID_VISION_IDS = frozenset({"deepseek"})
 VALID_IMAGE_GEN_IDS = frozenset()
@@ -72,7 +72,7 @@ def list_agent_llm_providers(settings: Settings) -> list[ProviderInfo]:
     """Провайдеры для агентов: все LLM с complete_text (без Perplexity)."""
     all_llm = {p.id: p for p in list_llm_providers(settings)}
     out: list[ProviderInfo] = []
-    for pid in ("deepseek", "yandex_gpt"):
+    for pid in ("deepseek", "alice_flash"):
         p = all_llm.get(pid)
         if p:
             out.append(

@@ -26,10 +26,13 @@ def test_prompt_setting_keys_registered():
 
 def test_active_providers_have_editable_prompts():
     providers = {p.provider for p in PROMPT_CATALOG}
-    assert {"yandex_gpt", "deepseek", "perplexity"} <= providers
-    assert VALID_LLM_IDS == frozenset({"yandex_gpt", "deepseek"})
-    assert [p.id for p in list_llm_providers(Settings())] == ["yandex_gpt", "deepseek"]
+    assert {"alice_flash", "deepseek", "perplexity"} <= providers
+    assert "yandex_gpt" not in providers
+    assert VALID_LLM_IDS == frozenset({"alice_flash", "deepseek"})
+    assert [p.id for p in list_llm_providers(Settings())] == ["alice_flash", "deepseek"]
     assert _retire_provider_setting("llm_provider", "perplexity") == DEFAULT_LLM_PROVIDER
+    assert _retire_provider_setting("llm_provider", "yandex_gpt") == "alice_flash"
+    assert DEFAULT_LLM_PROVIDER == "alice_flash"
     for prompt_id in (
         "deepseek_answer_search",
         "deepseek_rewriter_system",

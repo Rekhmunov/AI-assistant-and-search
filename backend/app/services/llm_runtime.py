@@ -47,6 +47,7 @@ def build_llm_runtime_status(
     deepseek_mock = active_provider == "deepseek" and not deepseek_loaded
     gigachat_mock = active_provider == "gigachat" and not gigachat_loaded
     perplexity_mock = active_provider == "perplexity" and not perplexity_loaded
+    alice_mock = active_provider == "alice_flash" and not bool(getattr(s, "yandex_configured", False))
     hint: str | None = None
     if anthropic_mock:
         hint = (
@@ -64,6 +65,12 @@ def build_llm_runtime_status(
         hint = (
             "В админке выбран GigaChat, но GIGACHAT_CREDENTIALS не виден backend-контейнеру. "
             "Проверьте /opt/aisearch/.env (scope GIGACHAT_API_PERS) и пересоздайте backend/worker."
+        )
+    elif alice_mock:
+        hint = (
+            "В админке выбрана Alice AI LLM Flash, но YANDEX_FOLDER_ID или YANDEX_API_KEY не видны backend-контейнеру. "
+            "Проверьте /opt/aisearch/.env и выполните: "
+            "docker compose -f docker-compose.prod.yml up -d --force-recreate backend worker"
         )
     elif perplexity_mock:
         hint = (

@@ -59,6 +59,7 @@ class Settings(BaseSettings):
     # Model URI suffixes: gpt://{folder_id}/{name}/{version}
     yandex_gpt_lite_model: str = "yandexgpt-5.1"
     yandex_gpt_pro_model: str = "yandexgpt-5.1"
+    yandex_alice_flash_model: str = "aliceai-llm-flash"
     yandex_alice_vlm_model: str = "aliceai-vlm/latest"
     # Fallback vision в API AI Studio (aliceai-vlm пока нет в каталоге; gemma принимает фото).
     yandex_vision_gemma_model: str = "gemma-3-27b-it"
@@ -209,6 +210,10 @@ class Settings(BaseSettings):
         folder = self.yandex_folder_id
         suffix = self.yandex_gpt_pro_model if model == "pro" else self.yandex_gpt_lite_model
         return f"gpt://{folder}/{suffix}"
+
+    def alice_flash_model_uri(self) -> str:
+        model = (self.yandex_alice_flash_model or "aliceai-llm-flash").strip() or "aliceai-llm-flash"
+        return f"gpt://{self.yandex_folder_id}/{model}"
 
 
 _LEGACY_YANDEX_MODELS = {

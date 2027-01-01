@@ -238,6 +238,21 @@ _PERPLEXITY_PROMPTS: tuple[PromptDefinition, ...] = (
 
 PROMPT_CATALOG = PROMPT_CATALOG + _PERPLEXITY_PROMPTS
 
+# Промпты ответа остаются на ключах yandex_gpt_*, в админке они относятся к Alice Flash.
+PROMPT_CATALOG = tuple(
+    PromptDefinition(
+        id=p.id,
+        label=p.label,
+        group=p.group,
+        provider="alice_flash",
+        description=p.description,
+        rows=p.rows,
+    )
+    if p.provider == "yandex_gpt"
+    else p
+    for p in PROMPT_CATALOG
+)
+
 _by_provider: dict[str, list[PromptDefinition]] = {}
 for _p in PROMPT_CATALOG:
     _by_provider.setdefault(_p.provider, []).append(_p)

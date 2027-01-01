@@ -75,17 +75,17 @@ export function SettingsPage() {
     });
   }, []);
 
-  const llmProvider = String(settings.llm_provider ?? "yandex_gpt");
+  const llmProvider = String(settings.llm_provider ?? "alice_flash");
   const agentLlmProvider = String(settings.agent_llm_provider ?? "");
 
   const searchProvider = String(settings.search_provider ?? "yandex_search");
   const visionProvider = String(settings.vision_provider ?? "alice_vlm");
   const imageGenProvider = String(settings.image_gen_provider ?? "");
 
-  const promptProviderOrder = ["deepseek", "yandex_gpt"] as const;
+  const promptProviderOrder = ["deepseek", "alice_flash"] as const;
   const promptProviderLabels: Record<string, string> = {
     deepseek: "DeepSeek Flash",
-    yandex_gpt: "Yandex GPT",
+    alice_flash: "Alice AI LLM Flash",
   };
 
   const visiblePrompts = useMemo(

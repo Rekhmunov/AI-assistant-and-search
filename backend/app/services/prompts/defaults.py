@@ -145,7 +145,7 @@ from app.services.prompts.deepseek_defaults import DEEPSEEK_VISION_SEARCH
 
 PROMPT_DEFAULTS["deepseek_vision_search"] = DEEPSEEK_VISION_SEARCH
 
-DEFAULT_LLM_PROVIDER = "yandex_gpt"
+DEFAULT_LLM_PROVIDER = "alice_flash"
 DEFAULT_FREE_LLM_PROVIDER = "deepseek"
 DEFAULT_SEARCH_PROVIDER = "yandex_search"
 DEFAULT_VISION_PROVIDER = "deepseek"

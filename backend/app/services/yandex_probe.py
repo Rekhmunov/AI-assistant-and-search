@@ -9,7 +9,7 @@ from pathlib import Path
 import httpx
 
 from app.core.config import Settings, get_settings
-from app.services.yandex_gpt import YandexGPTProvider
+from app.services.alice_flash import AliceFlashProvider
 from app.services.yandex_search import YandexSearchService
 from app.services.yandex_stt import SpeechTranscriptionError, transcribe_audio
 
@@ -71,7 +71,7 @@ async def probe_yandex(settings: Settings | None = None) -> dict:
     except Exception as e:
         errors.append(f"search: {e!s}")
 
-    llm = YandexGPTProvider(s)
+    llm = AliceFlashProvider(s)
     try:
         text = await llm.complete_text(
             [{"role": "user", "text": "Ответь одним словом: ок"}],
@@ -125,8 +125,8 @@ async def probe_yandex(settings: Settings | None = None) -> dict:
         "gpt_pro_ok": gpt_pro_ok,
         "stt_ok": stt_ok,
         "models": {
-            "lite": s.yandex_gpt_lite_model,
-            "pro": s.yandex_gpt_pro_model,
+            "lite": s.yandex_alice_flash_model,
+            "pro": s.yandex_alice_flash_model,
         },
         "search_url": s.yandex_search_url,
         "ok": ok,

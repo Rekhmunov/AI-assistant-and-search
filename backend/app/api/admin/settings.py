@@ -61,6 +61,8 @@ async def update_settings(
     for key, value in body.settings.items():
         if key not in SETTING_KEYS:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Неизвестный параметр настроек: {key}")
+        if key == "llm_provider" and str(value) == "yandex_gpt":
+            value = "alice_flash"
         if key == "llm_provider" and str(value) not in VALID_LLM_IDS:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Неизвестный LLM-провайдер")
         if key == "free_llm_provider" and str(value) not in VALID_FREE_LLM_IDS:
@@ -81,6 +83,8 @@ async def update_settings(
                         "docker compose -f docker-compose.prod.yml up -d --force-recreate backend worker"
                     ),
                 )
+        if key == "agent_llm_provider" and str(value) == "yandex_gpt":
+            value = "alice_flash"
         if key == "agent_llm_provider" and str(value) not in VALID_AGENT_LLM_IDS and str(value) != "":
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Неизвестный LLM-провайдер для агентов")
         if key == "agent_llm_provider" and str(value) == "deepseek":
@@ -219,7 +223,7 @@ async def probe_perplexity_api(
 async def probe_yandex_api(
     _admin=Depends(require_permission("settings:read")),
 ):
-    """Тестовый запрос к Yandex Search + YandexGPT."""
+    """Тестовый запрос к Yandex Search + Alice AI LLM Flash."""
     from app.services.yandex_probe import probe_yandex
     from app.core.config import get_settings as _gs
     if not _gs().yandex_configured:

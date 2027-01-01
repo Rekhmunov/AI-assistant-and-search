@@ -1,12 +1,11 @@
-# Подключение Yandex Search и YandexGPT 5.1
+# Подключение Yandex Search и Alice AI LLM Flash
 
-Glosix использует три сервиса Yandex Cloud:
+Glosix использует сервисы Yandex Cloud:
 
 | Сервис | Назначение | Переменные |
 |--------|------------|------------|
 | **Search API** | Веб-поиск, источники `[1][2]` | `YANDEX_FOLDER_ID`, `YANDEX_API_KEY` |
-| **YandexGPT Lite** | Классификатор запросов, обычные ответы | те же + `YANDEX_GPT_LITE_MODEL` |
-| **YandexGPT Pro** | Сложные запросы, вложения | те же + `YANDEX_GPT_PRO_MODEL` |
+| **Alice AI LLM Flash** | Ответы, роутер и агенты | те же ключи, модель `aliceai-llm-flash` |
 
 Без ключей в `.env` работает **mock-режим** (фиктивные источники и текст).
 
@@ -27,7 +26,7 @@ Glosix использует три сервиса Yandex Cloud:
 | Роль | Зачем |
 |------|--------|
 | `search-api.webSearch.user` | Веб-поиск Search API v2 |
-| `ai.languageModels.user` | YandexGPT Lite и Pro (completion) |
+| `ai.languageModels.user` | Alice AI LLM Flash (OpenAI-совместимый chat/completions) |
 
 Не используйте устаревшие `search-api.executor`, `search-api.editor`, `search-api.admin`.
 
@@ -55,12 +54,11 @@ YANDEX_FOLDER_ID=b1gxxxxxxxxxx
 YANDEX_API_KEY=AQVNxxxxxxxxxxxxxxxx
 
 # По умолчанию (можно не менять):
-YANDEX_GPT_LITE_MODEL=yandexgpt-5.1
-YANDEX_GPT_PRO_MODEL=yandexgpt-5.1
+YANDEX_ALICE_FLASH_MODEL=aliceai-llm-flash
 YANDEX_SEARCH_URL=https://searchapi.api.cloud.yandex.net/v2/web/search
 ```
 
-Старые алиасы `yandexgpt-lite/latest` и `yandexgpt/latest` при старте переводятся в `yandexgpt-5.1`.
+Сохранённый в админке `yandex_gpt` при чтении переводится в `alice_flash`.
 
 ---
 
@@ -107,9 +105,9 @@ docker compose -f docker-compose.prod.yml exec backend \
 
 ## 6. Как это работает в приложении
 
-1. Вопрос пользователя → **роутер** (правила + YandexGPT Lite).
+1. Вопрос пользователя → **роутер** (правила + Alice AI LLM Flash).
 2. Если нужен веб-поиск → **Yandex Search** → источники в SSE.
-3. Ответ стримится через **YandexGPT Lite** или **Pro** (`answer_model` в событии `route`).
+3. Ответ стримится через **Alice AI LLM Flash**.
 4. В миниаппе бейдж: «Поиск в интернете» / «Ответ по диалогу» · Lite/Pro.
 5. **Голосовой ввод в MAX** — запись WAV через Web Audio API в WebView (fallback: `MediaRecorder`), распознавание на сервере через **SpeechKit STT** (`POST /api/voice/transcribe`). Отдельного API записи голоса в MAX Bridge нет.
 

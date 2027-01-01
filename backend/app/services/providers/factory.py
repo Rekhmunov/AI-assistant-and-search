@@ -23,10 +23,12 @@ from app.services.providers.registry import (
     VALID_LLM_IDS,
     VALID_SEARCH_IDS,
 )
+from app.services.alice_flash import AliceFlashProvider
 from app.services.yandex_gpt import YandexGPTProvider
 from app.services.yandex_search import YandexSearchService
 
 ChatLLM = Union[
+    AliceFlashProvider,
     YandexGPTProvider,
     AnthropicClaudeProvider,
     DeepSeekProvider,
@@ -41,6 +43,8 @@ ChatLLM = Union[
 async def resolve_llm_provider_id(db: AsyncSession, redis_client: redis.Redis) -> str:
     raw = await get_setting("llm_provider", db, redis_client)
     pid = str(raw or DEFAULT_LLM_PROVIDER).strip()
+    if pid == "yandex_gpt":
+        pid = "alice_flash"
     return pid if pid in VALID_LLM_IDS else DEFAULT_LLM_PROVIDER
 
 
@@ -62,7 +66,7 @@ async def resolve_llm_provider_id_for_user(
 # Порядок авто-выбора агентского провайдера когда agent_llm_provider не задан
 _AGENT_FALLBACK_ORDER = [
     ("deepseek", lambda s: s.deepseek_configured),
-    ("yandex_gpt", lambda s: s.yandex_configured),
+    ("alice_flash", lambda s: s.yandex_configured),
 ]
 
 
@@ -82,6 +86,8 @@ async def resolve_agent_llm_provider_id(
 
     raw = await get_setting("agent_llm_provider", db, redis_client)
     pid = str(raw or "").strip()
+    if pid == "yandex_gpt":
+        pid = "alice_flash"
     if pid in VALID_AGENT_LLM_IDS:
         return pid
 
@@ -127,8 +133,8 @@ def create_llm_provider(
     prompt_store: PromptStore,
 ) -> ChatLLM:
     settings = settings or get_settings()
-    if provider_id == "yandex_gpt":
-        return YandexGPTProvider(settings, prompt_store=prompt_store)
+    if provider_id in {"alice_flash", "yandex_gpt"}:
+        return AliceFlashProvider(settings, prompt_store=prompt_store)
     if provider_id == "deepseek":
         return DeepSeekProvider(settings, prompt_store=prompt_store)
     if provider_id == "perplexity":
@@ -157,7 +163,7 @@ def _wrap_llm_fallback(llm_id: str, llm: ChatLLM, settings: Settings, prompt_sto
     if llm_id == "deepseek":
         # Lite: DeepSeek выбран основным → Yandex резервный (если настроен)
         if settings.yandex_configured:
-            yandex_llm = YandexGPTProvider(settings, prompt_store=prompt_store)
+            yandex_llm = AliceFlashProvider(settings, prompt_store=prompt_store)
             return DeepSeekWithYandexFallback(llm, yandex_llm)  # type: ignore[assignment]
         elif not settings.deepseek_configured:
             log.warning("llm_provider=deepseek but DEEPSEEK_API_KEY missing — answers use mock, no API calls")

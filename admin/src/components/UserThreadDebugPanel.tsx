@@ -191,7 +191,7 @@ function DebugTrace({ trace }: { trace: Record<string, unknown> | null }) {
 
       {gpt && (
         <div className="debug-meta">
-          <strong>Yandex GPT:</strong> mode={String(gpt.mode)} · model={String(gpt.model)}
+          <strong>LLM:</strong> mode={String(gpt.mode)} · model={String(gpt.model)}
           <br />
           <strong>model_uri:</strong> {String(gpt.model_uri)}
         </div>
@@ -199,7 +199,7 @@ function DebugTrace({ trace }: { trace: Record<string, unknown> | null }) {
 
       {gpt?.messages_to_api != null && (
         <details className="debug-details">
-          <summary>Промпт в YandexGPT (system + user)</summary>
+          <summary>Промпт в LLM (system + user)</summary>
           <pre className="debug-pre small">
             {JSON.stringify(gpt.messages_to_api, null, 2)}
           </pre>
