@@ -54,3 +54,6 @@ def test_active_providers_have_editable_prompts():
     ):
         assert prompt_id not in {p.id for p in PROMPT_CATALOG}
     assert "deepseek_answer_vision" in {p.id for p in PROMPT_CATALOG}
+    assert PROMPT_CATALOG[-1].id == "flow_router_system"
+    assert PROMPT_CATALOG[-1].provider == "router"
+    assert "needs_search" in PROMPT_DEFAULTS["flow_router_system"]

@@ -238,6 +238,15 @@ PROMPT_CATALOG = tuple(
     else p
     for p in PROMPT_CATALOG
     if not (p.provider == "yandex_gpt" and p.id == "yandex_gpt_answer_vision")
+) + (
+    PromptDefinition(
+        id="flow_router_system",
+        label="Маршрутизатор: поиск или ответ без поиска",
+        group="Первый запрос",
+        provider="router",
+        description="Решает, идти ли в поиск, до основного ответа. Общий для Alice Flash и DeepSeek.",
+        rows=18,
+    ),
 )
 
 _by_provider: dict[str, list[PromptDefinition]] = {}

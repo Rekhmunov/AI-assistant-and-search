@@ -98,8 +98,10 @@ PROMPT_DEFAULTS.update(
 )
 
 from app.services.prompts.deepseek_defaults import DEEPSEEK_VISION_SEARCH
+from app.services.prompts.router_defaults import FLOW_ROUTER_SYSTEM
 
 PROMPT_DEFAULTS["deepseek_vision_search"] = DEEPSEEK_VISION_SEARCH
+PROMPT_DEFAULTS["flow_router_system"] = FLOW_ROUTER_SYSTEM
 
 DEFAULT_LLM_PROVIDER = "alice_flash"
 DEFAULT_FREE_LLM_PROVIDER = "deepseek"

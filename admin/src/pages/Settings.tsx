@@ -82,10 +82,11 @@ export function SettingsPage() {
   const visionProvider = String(settings.vision_provider ?? "alice_vlm");
   const imageGenProvider = String(settings.image_gen_provider ?? "");
 
-  const promptProviderOrder = ["deepseek", "alice_flash"] as const;
+  const promptProviderOrder = ["deepseek", "alice_flash", "router"] as const;
   const promptProviderLabels: Record<string, string> = {
     deepseek: "DeepSeek Flash",
     alice_flash: "Alice AI LLM Flash",
+    router: "Маршрутизатор",
   };
 
   const visiblePrompts = useMemo(
