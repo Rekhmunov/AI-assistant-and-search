@@ -28,6 +28,11 @@ async def stream_scan_document_turn(
     query: str = "",
 ) -> AsyncIterator[str]:
     """SSE-поток: загружает фото из вложений, обрабатывает через AI, возвращает PDF."""
+    yield sse_event("error", {
+        "code": "scanner_removed",
+        "message": "Агент сканера документов больше недоступен.",
+    })
+    return
     from sqlalchemy import select
     from app.models.uploaded_file import UploadedFile
     from app.models.message import Message, MessageRole

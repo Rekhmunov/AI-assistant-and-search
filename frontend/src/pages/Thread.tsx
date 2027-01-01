@@ -27,7 +27,6 @@ import { AgentActivityLogPanel } from "../components/AgentActivityLogPanel";
 import { ReminderSettingsPanel } from "../components/ReminderSettingsPanel";
 import { SecretarySettingsPanel } from "../components/SecretarySettingsPanel";
 import { ExpertSettingsPanel } from "../components/ExpertSettingsPanel";
-import { ScannerSettingsPanel } from "../components/ScannerSettingsPanel";
 import { AgentThinkingPanel } from "../components/AgentThinkingPanel";
 import type { AgentThinkingEvent } from "../api/client";
 import { CollapsibleMarkdownDocument } from "../components/CollapsibleMarkdownDocument";
@@ -1104,16 +1103,13 @@ export function Thread() {
     })();
   }, [initialQuery, initialFiles, id, runSearch, token, location.state, isAgentThread]);
 
-  const isScannerThread = Boolean(thread?.title?.startsWith("Сканер документов"));
-
   const onComposerSubmit = (payload: {
     query: string;
     attachmentIds: string[];
     attachments: ComposerAttachment[];
   }) => {
-    if (isAgentThread && !isScannerThread) {
+    if (isAgentThread) {
       // В агентском треде ВСЕ сообщения идут в агент — без keyword-роутинга.
-      // Исключение: Scanner — он работает через search_flow (с вложениями-изображениями).
       void runAgentMessage(payload.query, threadId, payload.attachmentIds);
       return;
     }
@@ -1214,10 +1210,9 @@ export function Thread() {
             </div>
           )}
 
-          {/* Scanner agent: show usage instructions */}
           {isAgentThread && threadId && thread?.title?.startsWith("Сканер документов") && (
             <div className="poster-settings-wrap">
-              <ScannerSettingsPanel />
+              <p>Агент сканера документов больше недоступен.</p>
             </div>
           )}
 
@@ -1563,24 +1558,6 @@ export function Thread() {
           layoutMode={isDesktop ? "default" : "threadMobile"}
           onNewChat={isDesktop ? undefined : () => navigate("/")}
           agentMode
-        />
-      ) : isAgentThread && thread?.title?.startsWith("Сканер документов") ? (
-        /* Scanner agent: composer via regular search flow (with attachments → scan_document) */
-        <SearchComposer
-          value={composerQuery}
-          onChange={setComposerQuery}
-          onSubmit={(p) => {
-            setComposerQuery("");
-            onComposerSubmit(p);
-          }}
-          disabled={streaming}
-          placeholder="Прикрепите фото документа…"
-          attachments={attachments}
-          onAttachmentsChange={setAttachments}
-          requireTextWithAttachments={false}
-          layoutMode={isDesktop ? "default" : "threadMobile"}
-          onNewChat={isDesktop ? undefined : () => navigate("/")}
-          agentMode={false}
         />
       ) : isAgentThread && !isDesktop ? (
         /* Other agent threads on mobile: "Новый поиск +" */

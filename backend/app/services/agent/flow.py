@@ -336,13 +336,16 @@ async def handle_agent_message(
         and not agent_cfg.get("parent_hub_id")
     )
     is_poster_hub = _template == "poster"
+    is_scanner_hub = _template == "scanner"
     is_secretary_hub = _template == "secretary"
 
-    if is_reminder_hub or is_poster_hub or is_secretary_hub:
+    if is_reminder_hub or is_poster_hub or is_scanner_hub or is_secretary_hub:
         display_text = text.strip()
         user_msg = await _user_message(db, thread, display_text or "📎")
         if is_poster_hub:
             reply_text = "Агент постинга больше недоступен."
+        elif is_scanner_hub:
+            reply_text = "Агент сканера документов больше недоступен."
         elif is_secretary_hub:
             reply_text = (
                 "Управление агентом доступно через форму выше ⬆️\n\n"

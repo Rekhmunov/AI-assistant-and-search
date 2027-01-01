@@ -41,7 +41,6 @@ from app.services.message_images_column import messages_have_images_column
 from app.services.entity_image_routing import resolve_entity_image_query, wants_entity_images
 from app.services.image_gen_flow import stream_image_generation_turn
 from app.services.dm_reminder_flow import stream_create_reminder_turn
-from app.services.scan_document_flow import stream_scan_document_turn
 from app.services.message_attachments import attachments_json_from_files
 from app.services.export_chat_document_flow import stream_export_chat_document_turn
 from app.services.answer_sanitize import strip_trailing_empty_code_fences
@@ -258,31 +257,21 @@ class SearchFlowService:
         fact_pipeline = FactPipeline(search, llm_lite)
         user_text_preview = normalize_user_query(query)
 
-        # Детерминированный диспатч: агент-сканер + вложения-изображения → scan_document
-        if attachment_ids and thread_id:
+        # Агент сканера снят: старые треды больше не сканируют документы.
+        if thread_id:
             from sqlalchemy import select as _select
             from app.models.agent import AgentInstance as _AI
-            from app.models.uploaded_file import UploadedFile as _UF
             _agent_res = await db.execute(
                 _select(_AI).where(_AI.thread_id == thread_id)
             )
             _scanner_agent = _agent_res.scalar_one_or_none()
             if _scanner_agent and (_scanner_agent.config or {}).get("template") == "scanner":
-                # Проверяем что хотя бы одно вложение — изображение
-                _files_res = await db.execute(
-                    _select(_UF).where(
-                        _UF.id.in_(attachment_ids),
-                        _UF.user_id == user.id,
-                    )
-                )
-                _files = list(_files_res.scalars().all())
-                _has_images = any((f.mime_type or "").startswith("image/") for f in _files)
-                if _has_images:
-                    async for event in stream_scan_document_turn(
-                        db, user, attachment_ids, thread_id, redis_client, query,
-                    ):
-                        yield event
-                    return
+                from app.services.sse import sse_event
+                yield sse_event("error", {
+                    "code": "scanner_removed",
+                    "message": "Агент сканера документов больше недоступен.",
+                })
+                return
 
         early_prior: list[Message] = []
         if thread_id:
@@ -388,10 +377,11 @@ class SearchFlowService:
             return
 
         if flow.flow == "scan_document":
-            async for event in stream_scan_document_turn(
-                db, user, attachment_ids or [], thread_id, redis_client, query,
-            ):
-                yield event
+            from app.services.sse import sse_event
+            yield sse_event("error", {
+                "code": "scanner_removed",
+                "message": "Агент сканера документов больше недоступен.",
+            })
             return
 
         if not attachment_ids and flow.flow == "image_generate":

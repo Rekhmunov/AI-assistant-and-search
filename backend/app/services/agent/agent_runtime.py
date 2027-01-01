@@ -62,6 +62,8 @@ async def run_max_interactive_loop(
     template = str(cfg.get("template") or "")
     if template == "poster":
         return RuntimeLoopResult(text="Агент постинга больше недоступен.")
+    if template == "scanner":
+        return RuntimeLoopResult(text="Агент сканера документов больше недоступен.")
     if override_runtime_prompt is None and template == "secretary":
         from app.services.agent.templates.secretary import SECRETARY_RUNTIME_PROMPT
         from datetime import datetime, timezone

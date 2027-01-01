@@ -108,9 +108,14 @@ async def run_onboarding_loop(
     file_hint: str = "",
 ) -> LlmTurnResult:
     """Настройка в Glosix: классификатор → специализированный промпт → рефлексия → память."""
-    if str((agent.config or {}).get("template") or "") == "poster":
+    _removed_template = str((agent.config or {}).get("template") or "")
+    if _removed_template in {"poster", "scanner"}:
         return LlmTurnResult(
-            reply="Агент постинга больше недоступен.",
+            reply=(
+                "Агент постинга больше недоступен."
+                if _removed_template == "poster"
+                else "Агент сканера документов больше недоступен."
+            ),
             checklist=load_checklist(agent),
             ready_for_confirmation=False,
             activate=False,
@@ -316,8 +321,15 @@ async def run_runtime_loop(
     override_runtime_prompt: str | None = None,
 ) -> RuntimeLoopResult:
     """Исполнение в MAX: tools + рефлексия без checklist."""
-    if str((agent.config or {}).get("template") or "") == "poster":
-        return RuntimeLoopResult(text="Агент постинга больше недоступен.")
+    _removed_runtime = str((agent.config or {}).get("template") or "")
+    if _removed_runtime in {"poster", "scanner"}:
+        return RuntimeLoopResult(
+            text=(
+                "Агент постинга больше недоступен."
+                if _removed_runtime == "poster"
+                else "Агент сканера документов больше недоступен."
+            )
+        )
     spec = load_agent_spec(agent)
     allow_test = True  # активный агент в MAX — пользователь инициировал диалог
 
