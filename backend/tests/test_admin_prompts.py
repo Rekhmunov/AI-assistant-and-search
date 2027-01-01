@@ -45,3 +45,12 @@ def test_active_providers_have_editable_prompts():
     ):
         assert prompt_id in PROMPT_DEFAULTS
         assert f"prompt_{prompt_id}" in PROMPT_SETTING_KEYS
+    for prompt_id in (
+        "yandex_gpt_extract_course_addon",
+        "yandex_gpt_extract_financial_addon",
+        "deepseek_extract_course_addon",
+        "deepseek_extract_financial_addon",
+        "yandex_gpt_answer_vision",
+    ):
+        assert prompt_id not in {p.id for p in PROMPT_CATALOG}
+    assert "deepseek_answer_vision" in {p.id for p in PROMPT_CATALOG}

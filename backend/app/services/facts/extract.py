@@ -9,8 +9,6 @@ from typing import TYPE_CHECKING
 from app.services.facts.models import Fact, FactPack
 from app.services.llm_provider import SearchSource
 from app.services.prompts.defaults import (
-    EXTRACT_COURSE_ADDON,
-    EXTRACT_FINANCIAL_ADDON,
     EXTRACT_SYSTEM,
     EXTRACT_USER,
 )
@@ -90,10 +88,6 @@ async def extract_facts_from_sources(
     prefilled_text = "\n".join(f"- [{f.source_index}] {f.claim}" for f in prefilled) or "(нет)"
     slots = fact_slots or []
     template = await llm.get_prompt("extract_user", EXTRACT_USER)
-    if "course_program" in slots:
-        template += await llm.get_prompt("extract_course_addon", EXTRACT_COURSE_ADDON)
-    elif "company_financial" in slots:
-        template += await llm.get_prompt("extract_financial_addon", EXTRACT_FINANCIAL_ADDON)
     try:
         user_text = template.format(
             query=query[:900],

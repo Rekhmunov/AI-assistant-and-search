@@ -49,13 +49,8 @@ EXTRACT_USER = """Вопрос:
 Верни JSON:
 {{"facts":[{{"id":"f1","claim":"краткое утверждение","source_index":1,"quote":"фрагмент источника","confidence":"high"}}],"gaps":[]}}
 
-Бери только то, что есть в источниках. claim пиши по-русски. Если данных нет, facts оставь пустым. Не больше 12 фактов, для плана — до 20."""
-
-EXTRACT_COURSE_ADDON = """
-Это план обучения, питания или тренировок, не курс валют. Выпиши пункты плана из источников. Числа бери только из цитаты. До 20 фактов."""
-
-EXTRACT_FINANCIAL_ADDON = """
-Для оборота, выручки или прибыли укажи год и валюту. Если в источнике есть число, добавь его в facts."""
+Бери только то, что есть в источниках. claim пиши по-русски. Если данных нет, facts оставь пустым. Не больше 12 фактов, для плана обучения, питания или тренировок — до 20.
+Если вопрос про такой план, не путай его с курсом валют. Для оборота, выручки или прибыли укажи год и валюту."""
 
 FOLLOW_UPS_SYSTEM = (
     "Верни JSON-массив из трёх коротких фраз для продолжения темы. "
@@ -72,8 +67,6 @@ _YANDEX_PROMPT_DEFAULTS: dict[str, str] = {
     "yandex_gpt_rewriter_user": REWRITER_USER,
     "yandex_gpt_extract_system": EXTRACT_SYSTEM,
     "yandex_gpt_extract_user": EXTRACT_USER,
-    "yandex_gpt_extract_course_addon": EXTRACT_COURSE_ADDON,
-    "yandex_gpt_extract_financial_addon": EXTRACT_FINANCIAL_ADDON,
     "yandex_gpt_follow_ups_system": FOLLOW_UPS_SYSTEM,
 }
 

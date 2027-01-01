@@ -95,20 +95,6 @@ PROMPT_CATALOG: tuple[PromptDefinition, ...] = (
         rows=12,
     ),
     PromptDefinition(
-        id="yandex_gpt_extract_course_addon",
-        label="Извлечение: доп. блок «курс/программа»",
-        group="Пайплайн поиска",
-        provider="yandex_gpt",
-        rows=8,
-    ),
-    PromptDefinition(
-        id="yandex_gpt_extract_financial_addon",
-        label="Извлечение: доп. блок «финансы»",
-        group="Пайплайн поиска",
-        provider="yandex_gpt",
-        rows=6,
-    ),
-    PromptDefinition(
         id="yandex_gpt_follow_ups_system",
         label="Подсказки «продолжить тему» (system)",
         group="Прочее",
@@ -251,6 +237,7 @@ PROMPT_CATALOG = tuple(
     if p.provider == "yandex_gpt"
     else p
     for p in PROMPT_CATALOG
+    if not (p.provider == "yandex_gpt" and p.id == "yandex_gpt_answer_vision")
 )
 
 _by_provider: dict[str, list[PromptDefinition]] = {}
