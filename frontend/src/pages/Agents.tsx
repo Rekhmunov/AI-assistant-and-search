@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Bell, ChevronRight, BrainCircuit } from "lucide-react";
+import { Bell, Brain, ChevronRight } from "lucide-react";
 import { createAgentThreadWithTemplate } from "../api/client";
 import { MobilePageHeader } from "../components/MobilePageHeader";
 import { MobileNewThreadButton } from "../components/MobileNewThreadButton";
@@ -29,7 +29,7 @@ const TEMPLATE_META: Record<string, Omit<AgentTemplate, "id" | "title">> = {
   expert: {
     description: "Ассистент с постоянной инструкцией. Задайте роль или правила — он запомнит их навсегда.",
     badges: ["Постоянная инструкция", "Любая роль", "Поиск + генерация"],
-    icon: <BrainCircuit size={26} strokeWidth={1.8} />,
+    icon: <Brain size={26} strokeWidth={1.8} />,
     color: "#0ea5e9",
   },
 };
