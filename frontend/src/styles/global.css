@@ -713,6 +713,10 @@ body:has(.page-thread) {
     flex-shrink: 0;
   }
 
+  .home-mobile-header--agents {
+    --mobile-header-side-width: calc(var(--mobile-header-btn-size) * 3 + var(--mobile-header-btn-gap) * 2);
+  }
+
   .home-mobile-main {
     flex: 1;
     display: flex;

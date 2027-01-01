@@ -1,4 +1,4 @@
-import { History, User, ChevronLeft, Plus, Search, MessageSquare, List } from "lucide-react";
+import { History, User, ChevronLeft, Plus, Search, MessageSquare, List, Bot } from "lucide-react";
 
 export function HistoryIcon() {
   return <History width={20} height={20} strokeWidth={2} aria-hidden />;
@@ -6,6 +6,10 @@ export function HistoryIcon() {
 
 export function ProfileIcon() {
   return <User width={20} height={20} strokeWidth={1.8} aria-hidden />;
+}
+
+export function AgentsIcon() {
+  return <Bot width={20} height={20} strokeWidth={1.8} aria-hidden />;
 }
 
 export function BackIcon() {
