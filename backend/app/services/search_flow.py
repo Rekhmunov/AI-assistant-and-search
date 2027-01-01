@@ -526,7 +526,7 @@ class SearchFlowService:
         # Поиск по фото решает маршрутизатор: needs_search, без списков слов.
         hybrid_vision_search = needs_vision and bool(flow.needs_search)
         vision_only_answer = needs_vision and not hybrid_vision_search
-        image_display_request = False
+        image_display_request = False  # галерея скрыта; поиск решает маршрутизатор
 
         if has_attachments and not user_text.strip():
             if thread_id is None:
@@ -620,36 +620,18 @@ class SearchFlowService:
 
         thread_ctx = build_thread_context(prior_messages)
         route = await self.router.route(llm_query, thread_ctx, has_attachments, user.plan)
-        if not vision_only_answer and not hybrid_vision_search and not image_display_request:
-            if flow.flow == "chat":
-                # Галерея сущностей (Yandex Image) грузится только при needs_search.
-                # Поиск картинок временно выключен: не форсируем веб-поиск ради галереи.
-                # if not has_attachments and wants_entity_images(
-                #     user_text, intent=str(route.intent)
-                # ):
-                #     route.needs_search = flow.needs_search or True
-                # else:
-                #     route.needs_search = flow.needs_search
-                route.needs_search = flow.needs_search
-                route.answer_model = flow.answer_model
-                route.reason = f"llm_flow:{flow.reason}"
-            elif flow.flow == "search_rag":
-                route.needs_search = flow.needs_search
-                route.answer_model = flow.answer_model
-                route.reason = f"llm_flow:{flow.reason}"
+        # Что делать, решает только начальный маршрутизатор.
+        route.needs_search = bool(flow.needs_search)
+        route.answer_model = flow.answer_model
+        route.reason = f"llm_flow:{flow.reason}"
         if vision_only_answer:
-            route.needs_search = False
             route.intent = "vision_image"
             route.reason = "photo_vision"
             route.answer_model = "pro"
         elif hybrid_vision_search:
-            route.needs_search = True
             route.intent = "document"
             route.reason = "photo_vision_plus_search"
             route.answer_model = "pro"
-        elif image_display_request:
-            route.needs_search = True
-            route.reason = "image_display_text"
 
         if user.plan != Plan.PRO:
             route.answer_model = "lite"

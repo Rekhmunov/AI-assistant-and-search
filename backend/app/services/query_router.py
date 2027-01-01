@@ -66,7 +66,7 @@ class QueryRouter:
         intent: Intent = "document" if (has_attachments or _has_attachment_marker(query)) else "factual_current"
 
         return RouteDecision(
-            needs_search=True,
+            needs_search=False,
             search_query=normalized[:400],
             answer_model="pro",
             reason="llm_flow_router",
