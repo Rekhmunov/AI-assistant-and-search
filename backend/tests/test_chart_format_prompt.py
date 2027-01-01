@@ -13,6 +13,13 @@ def test_yandex_answer_prompts_include_chart_format():
     assert "```chart" in ANSWER_DIRECT
 
 
+def test_answer_prompts_ask_for_any_ready_document():
+    line = "Если просят готовый документ, выдай его целиком в одном блоке ```markdown."
+    assert line in ANSWER_SEARCH
+    assert line in ANSWER_DIRECT
+    assert "договор, оферту" not in ANSWER_SEARCH
+
+
 def test_answer_prompts_ask_for_bold_section_headings():
     line = "Заголовок раздела пиши отдельной строкой: **Название**."
     assert line in ANSWER_SEARCH
