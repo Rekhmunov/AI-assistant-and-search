@@ -4733,7 +4733,8 @@ body:has(.page-thread) {
 
 .followups-section {
   margin-top: 20px;
-  padding: 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--border);
   text-align: left;
 }
 
