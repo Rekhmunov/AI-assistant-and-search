@@ -29,9 +29,12 @@ def test_anthropic_answer_prompts_separate_from_deepseek():
         PROMPT_DEFAULTS["deepseek_answer_search"]
         != PROMPT_DEFAULTS["anthropic_claude_answer_search"]
     )
-    assert "DeepSeek" in PROMPT_DEFAULTS["deepseek_answer_search"]
     assert "Claude" in PROMPT_DEFAULTS["anthropic_claude_answer_search"]
+    assert "[n]" in PROMPT_DEFAULTS["deepseek_answer_search"]
+    assert "```chart" in PROMPT_DEFAULTS["deepseek_answer_search"]
 
 
-def test_deepseek_search_differs_from_yandex():
-    assert PROMPT_DEFAULTS["deepseek_answer_search"] != PROMPT_DEFAULTS["yandex_gpt_answer_search"]
+def test_deepseek_search_shares_glosix_rules_with_alice():
+    assert PROMPT_DEFAULTS["deepseek_answer_search"] == PROMPT_DEFAULTS["yandex_gpt_answer_search"]
+    assert "нарисуй" not in PROMPT_DEFAULTS["deepseek_answer_direct"]
+    assert "Мой эксперт" in PROMPT_DEFAULTS["yandex_gpt_answer_direct"]
