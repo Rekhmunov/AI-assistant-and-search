@@ -52,6 +52,14 @@ def test_deepseek_vision_messages_use_flash_and_attach_image():
     assert "что на фото?" in content[0]["text"]
     assert content[1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
     assert llm.settings.deepseek_model_lite == "deepseek-flash"
+    long_query = "документ " + ("а" * 5000)
+    long_messages = llm._vision_messages(
+        "sys",
+        long_query,
+        [VisionImage(filename="a.jpg", media_type="image/jpeg", data_base64=encoded)],
+        [],
+    )
+    assert long_query in long_messages[-1]["content"][0]["text"]
 
 
 def test_perplexity_vision_helpers_still_build_image_input():
@@ -65,6 +73,21 @@ def test_perplexity_vision_helpers_still_build_image_input():
         [],
     )
     assert items[-1]["content"][1]["image_url"].startswith("data:image/jpeg;base64,")
+
+
+def test_deepseek_vision_rejects_unreadable_image():
+    llm = DeepSeekProvider(Settings(deepseek_api_key="k"))
+    try:
+        llm._vision_messages(
+            "sys",
+            "что на фото?",
+            [VisionImage(filename="a.bin", media_type="application/octet-stream", data_base64="!!!!")],
+            [],
+        )
+    except Exception as exc:
+        assert "фото" in str(exc).lower() or "DeepSeek" in str(exc)
+    else:
+        raise AssertionError("unreadable image must not be sent as a text-only request")
 
 
 def test_looks_like_refusal_detects_russian_decline():

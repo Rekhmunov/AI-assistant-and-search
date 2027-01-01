@@ -492,11 +492,15 @@ class DeepSeekProvider(PromptedLLMMixin, LLMProvider):
         user_text = (query or "Опиши изображение.").strip()
         if prior_sources_block:
             user_text = f"{user_text}\n\n{prior_sources_block}"
-        parts: list[dict[str, Any]] = [{"type": "text", "text": user_text[:4000]}]
-        for image in vision_images[:8]:
+        parts: list[dict[str, Any]] = [{"type": "text", "text": user_text[:96_000]}]
+        attached = 0
+        for image in vision_images:
             image_url = _deepseek_image_data_url(image)
             if image_url:
                 parts.append({"type": "image_url", "image_url": {"url": image_url}})
+                attached += 1
+        if vision_images and attached == 0:
+            raise YandexServiceError("gpt", "Не удалось подготовить фото для DeepSeek")
         messages.append({"role": "user", "content": parts})
         return messages
 
