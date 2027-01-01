@@ -185,7 +185,7 @@ function TemplateCard({
               onSave(nextMode, nextMode === "users" ? selectedUsers.map((u) => u.id) : []);
             }}
           />
-          Показывать на сайте и в приложении
+          <span className="checkbox-text">Показывать на сайте и в приложении</span>
         </label>
       </div>
 

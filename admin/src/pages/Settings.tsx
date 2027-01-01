@@ -85,11 +85,10 @@ export function SettingsPage() {
   const visionProvider = String(settings.vision_provider ?? "alice_vlm");
   const imageGenProvider = String(settings.image_gen_provider ?? "");
 
-  const promptProviderOrder = ["deepseek", "yandex_gpt", "perplexity"] as const;
+  const promptProviderOrder = ["deepseek", "yandex_gpt"] as const;
   const promptProviderLabels: Record<string, string> = {
     deepseek: "DeepSeek — Free и lite",
     yandex_gpt: "Yandex GPT — Pro",
-    perplexity: "Perplexity — Pro",
   };
 
   const visiblePrompts = useMemo(
@@ -499,21 +498,25 @@ export function SettingsPage() {
                 <input type="checkbox" checked={Boolean(settings.maintenance_mode)}
                   onChange={(e) => setSettings({ ...settings, maintenance_mode: e.target.checked })}
                   disabled={!can("settings:write")} />
-                Режим обслуживания (блокирует поиск)
+                <span className="checkbox-text">Режим обслуживания (блокирует поиск)</span>
               </label>
               <label className="checkbox">
                 <input type="checkbox" checked={Boolean(settings.site_closed)}
                   onChange={(e) => setSettings({ ...settings, site_closed: e.target.checked })}
                   disabled={!can("settings:write")} />
-                Закрыть сайт для всех
-                <span className="hint-inline">Браузер увидит страницу «Сайт временно закрыт». Мини-приложение MAX, админка, оплата и бот продолжают работать.</span>
+                <span className="checkbox-text">
+                  Закрыть сайт для всех
+                  <span className="hint-inline">Браузер увидит страницу «Сайт временно закрыт». Мини-приложение MAX, админка, оплата и бот продолжают работать.</span>
+                </span>
               </label>
               <label className="checkbox">
                 <input type="checkbox" checked={Boolean(settings.pro_purchase_disabled)}
                   onChange={(e) => setSettings({ ...settings, pro_purchase_disabled: e.target.checked })}
                   disabled={!can("settings:write")} />
-                Запрет покупки подписки Pro
-                <span className="hint-inline">Кнопка «Перейти на Pro» покажет сообщение; оплата через ЮKassa заблокирована</span>
+                <span className="checkbox-text">
+                  Запрет покупки подписки Pro
+                  <span className="hint-inline">Кнопка «Перейти на Pro» покажет сообщение; оплата через ЮKassa заблокирована</span>
+                </span>
               </label>
             </div>
           )}

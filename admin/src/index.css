@@ -699,12 +699,28 @@ pre.small {
 
 .checkbox {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
+  margin: 8px 0;
 }
 
 .checkbox input {
-  width: auto;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  padding: 0;
+  flex: 0 0 auto;
+}
+
+.checkbox-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.35;
+}
+
+.checkbox .hint-inline {
+  margin: 0;
 }
 
 .thread-panels {
