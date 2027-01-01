@@ -292,6 +292,15 @@ async def get_current_user(
     raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Сессия недействительна")
 
 
+async def get_optional_user(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    redis_client: Annotated[redis.Redis, Depends(get_redis)],
+    creds: Annotated[HTTPAuthorizationCredentials | None, Depends(security)],
+    refresh_token: Annotated[str | None, Cookie(alias="refresh_token")] = None,
+) -> User | None:
+    return await _resolve_authenticated_user(db, creds, refresh_token, redis_client)
+
+
 async def get_file_access_user(
     access: Annotated[SearchUserResult, Depends(get_existing_search_user)],
 ) -> User:

@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 
-from app.api.deps import get_current_user, get_db, get_rate_limiter, get_redis
+from app.api.deps import get_current_user, get_db, get_optional_user, get_rate_limiter, get_redis
 from app.core.database import async_session_factory
 from app.core.limiter import RateLimiter
 from app.models.user import User
@@ -152,17 +152,22 @@ async def post_agent_message(
 @router.get("/templates")
 async def list_agent_templates(
     db: Annotated[AsyncSession, Depends(get_db)],
-    user: Annotated[User, Depends(get_current_user)],
+    user: Annotated[User | None, Depends(get_optional_user)],
     redis_client=Depends(get_redis),
 ):
-    """Шаблоны агентов, доступные текущему пользователю."""
-    require_agent_eligible(user)
+    """Шаблоны агентов. Без входа видны только шаблоны с режимом «для всех»."""
+    if user is not None:
+        require_agent_eligible(user)
     visibility = await get_template_visibility(db, redis_client)
     result = []
     # "assistant" создаётся автоматически — не показываем в списке выбора
     _AUTO_CREATED = {"assistant"}
     for tid, title in TEMPLATE_TITLES.items():
         if tid in _AUTO_CREATED:
+            continue
+        if user is None:
+            if (visibility.get(tid) or {}).get("mode", "all") == "all":
+                result.append({"id": tid, "title": title})
             continue
         if is_template_visible_for_user(visibility, tid, user.id):
             result.append({"id": tid, "title": title})

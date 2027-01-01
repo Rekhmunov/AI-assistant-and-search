@@ -52,29 +52,19 @@ const TEMPLATE_META: Record<string, Omit<AgentTemplate, "id" | "title">> = {
   },
 };
 
-// Фоллбэк если API недоступен — все шаблоны видны
-const FALLBACK_TEMPLATES: AgentTemplate[] = [
-  { id: "reminder", title: "Напоминания", ...TEMPLATE_META.reminder },
-  { id: "secretary", title: "Учет затрат", ...TEMPLATE_META.secretary },
-  { id: "poster", title: "Постинг", ...TEMPLATE_META.poster },
-  { id: "expert", title: "Мой эксперт", ...TEMPLATE_META.expert },
-  { id: "scanner", title: "Сканер документов", ...TEMPLATE_META.scanner },
-];
-
 export function AgentsPage() {
   const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const isDesktop = useDesktopLayout();
-  const [visibleTemplates, setVisibleTemplates] = useState<AgentTemplate[]>(FALLBACK_TEMPLATES);
+  const [visibleTemplates, setVisibleTemplates] = useState<AgentTemplate[]>([]);
   const [templatesLoaded, setTemplatesLoaded] = useState(false);
 
   const isPro = user?.plan === "pro";
 
-  // Загружаем видимые шаблоны из API (для всех авторизованных пользователей)
+  // Загружаем видимые шаблоны и без входа: скрытые в админке не показываем
   useEffect(() => {
-    if (!token) return;
     fetch("/api/agent/templates", {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
@@ -91,6 +81,7 @@ export function AgentsPage() {
         setTemplatesLoaded(true);
       })
       .catch(() => {
+        setVisibleTemplates([]);
         setTemplatesLoaded(true);
       });
   }, [isPro, token]);
