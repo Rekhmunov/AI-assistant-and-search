@@ -21,12 +21,10 @@ from app.services.prompts.deepseek_defaults import DEEPSEEK_ANSWER_VISION, DEEPS
 from app.services.prompts.defaults import (
     ANSWER_DIRECT,
     ANSWER_DOCUMENT,
-    ANSWER_META,
     ANSWER_SEARCH,
     FOLLOW_UPS_SYSTEM,
 )
 from app.services.prompts.store import PromptStore
-from app.services.search_query import is_meta_assistant_query
 from app.services.yandex_errors import YandexServiceError
 from app.services.yandex_gpt import (
     _format_history,
@@ -254,8 +252,6 @@ class DeepSeekProvider(PromptedLLMMixin, LLMProvider):
 Вопрос: {query}"""
         if _query_has_document_block(query):
             system = await self.get_prompt("answer_document", ANSWER_DOCUMENT)
-        elif is_meta_assistant_query(query):
-            system = await self.get_prompt("answer_meta", ANSWER_META)
         else:
             system = await self.get_prompt("answer_direct", ANSWER_DIRECT)
         system += direct_system_addons(query)

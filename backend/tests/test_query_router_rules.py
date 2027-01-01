@@ -4,7 +4,7 @@ import unittest
 
 from app.models.user import Plan
 from app.services.query_router import QueryRouter, is_edit_prior_without_search
-from app.services.search_query import is_chitchat_query, is_meta_assistant_query
+from app.services.search_query import is_chitchat_query
 from app.services.thread_context import ThreadContext
 
 
@@ -16,11 +16,6 @@ class TestLayer0Rules(unittest.TestCase):
     def test_chitchat_not_factual(self):
         self.assertFalse(is_chitchat_query("курс доллара сегодня"))
         self.assertFalse(is_chitchat_query("программа тренировок на месяц для начинающих"))
-
-    def test_meta_expanded(self):
-        self.assertTrue(is_meta_assistant_query("Чем можешь помочь?"))
-        self.assertTrue(is_meta_assistant_query("Расскажи о себе"))
-        self.assertFalse(is_meta_assistant_query("курс Python для начинающих"))
 
     def test_edit_prior_without_search(self):
         ctx = ThreadContext(

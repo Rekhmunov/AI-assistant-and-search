@@ -2,13 +2,12 @@
 
 import unittest
 
-from app.services.search_query import is_meta_assistant_query, is_vision_capability_question
+from app.services.search_query import is_vision_capability_question
 
 
 class VisionCapabilityTests(unittest.TestCase):
     def test_calories_by_photo(self):
         q = "Ты можешь посчитать калории по фото?"
-        self.assertTrue(is_meta_assistant_query(q))
         self.assertTrue(is_vision_capability_question(q))
 
     def test_with_attachment_marker_skipped(self):

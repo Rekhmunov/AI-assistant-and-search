@@ -8,14 +8,12 @@ import httpx
 
 from app.core.config import Settings, get_settings
 from app.services.llm_provider import LLMProvider, SearchSource
-from app.services.search_query import is_meta_assistant_query
 from app.services.answer_guard import direct_system_addons, search_answer_addon
 from app.services.facts.format import format_fact_pack_for_prompt
 from app.services.facts.models import FactPack
 from app.services.prompts.defaults import (
     ANSWER_DIRECT,
     ANSWER_DOCUMENT,
-    ANSWER_META,
     ANSWER_SEARCH,
     FOLLOW_UPS_SYSTEM,
 )
@@ -29,7 +27,6 @@ AnswerModel = Literal["lite", "pro"]
 
 # Алиасы для обратной совместимости и тестов
 SYSTEM_PROMPT_SEARCH = ANSWER_SEARCH
-SYSTEM_PROMPT_META = ANSWER_META
 SYSTEM_PROMPT_DIRECT = ANSWER_DIRECT
 SYSTEM_PROMPT_DOCUMENT = ANSWER_DOCUMENT
 
@@ -204,8 +201,6 @@ class YandexGPTProvider(PromptedLLMMixin, LLMProvider):
 Вопрос: {query}"""
         if _query_has_document_block(query):
             system = await self.get_prompt("answer_document", ANSWER_DOCUMENT)
-        elif is_meta_assistant_query(query):
-            system = await self.get_prompt("answer_meta", ANSWER_META)
         else:
             system = await self.get_prompt("answer_direct", ANSWER_DIRECT)
         system += direct_system_addons(query)

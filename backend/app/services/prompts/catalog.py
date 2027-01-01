@@ -35,13 +35,6 @@ PROMPT_CATALOG: tuple[PromptDefinition, ...] = (
         rows=14,
     ),
     PromptDefinition(
-        id="yandex_gpt_answer_meta",
-        label="Ответ «кто ты / что умеешь» (system)",
-        group="Ответ пользователю",
-        provider="yandex_gpt",
-        rows=6,
-    ),
-    PromptDefinition(
         id="yandex_gpt_answer_direct",
         label="Ответ без поиска (system)",
         group="Ответ пользователю",
@@ -184,13 +177,6 @@ _PERPLEXITY_PROMPTS: tuple[PromptDefinition, ...] = (
         group="Ответ пользователю",
         provider="perplexity",
         rows=8,
-    ),
-    PromptDefinition(
-        id="perplexity_answer_meta",
-        label="Ответ «кто ты / что умеешь» (system)",
-        group="Ответ пользователю",
-        provider="perplexity",
-        rows=6,
     ),
     PromptDefinition(
         id="perplexity_answer_document",

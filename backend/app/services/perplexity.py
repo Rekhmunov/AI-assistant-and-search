@@ -17,13 +17,12 @@ from app.services.attachment_bundle import VisionImage
 from app.services.llm_provider import LLMProvider, SearchSource
 from app.services.perplexity_effort import normalize_effort
 from app.services.perplexity_sources import map_perplexity_sources
-from app.services.prompts.defaults import ANSWER_DIRECT, ANSWER_META, FOLLOW_UPS_SYSTEM
+from app.services.prompts.defaults import ANSWER_DIRECT, FOLLOW_UPS_SYSTEM
 from app.services.prompts.perplexity_defaults import (
     PERPLEXITY_ANSWER_SEARCH,
     PERPLEXITY_VISION_SEARCH,
 )
 from app.services.prompts.store import PromptStore
-from app.services.search_query import is_meta_assistant_query
 from app.services.yandex_errors import YandexServiceError
 from app.services.yandex_gpt import (
     _query_has_document_block,
@@ -455,8 +454,6 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
 
         if _query_has_document_block(query):
             system = await self.get_prompt("answer_document", ANSWER_DIRECT)
-        elif is_meta_assistant_query(query):
-            system = await self.get_prompt("answer_meta", ANSWER_META)
         else:
             system = await self.get_prompt("answer_direct", ANSWER_DIRECT)
 
