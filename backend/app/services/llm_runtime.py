@@ -28,7 +28,7 @@ def deepseek_key_suffix(settings: Settings | None = None) -> str | None:
 
 
 def perplexity_key_suffix(settings: Settings | None = None) -> str | None:
-    key = (settings or get_settings()).perplexity_api_key.strip()
+    key = str(getattr(settings or get_settings(), "perplexity_api_key", "") or "").strip()
     if len(key) < 8:
         return None
     return key[-4:]
@@ -42,7 +42,7 @@ def build_llm_runtime_status(
     anthropic_loaded = s.anthropic_configured
     deepseek_loaded = s.deepseek_configured
     gigachat_loaded = s.gigachat_configured
-    perplexity_loaded = s.perplexity_configured
+    perplexity_loaded = bool(getattr(s, "perplexity_configured", False))
     anthropic_mock = active_provider == "anthropic_claude" and not anthropic_loaded
     deepseek_mock = active_provider == "deepseek" and not deepseek_loaded
     gigachat_mock = active_provider == "gigachat" and not gigachat_loaded
@@ -69,11 +69,6 @@ def build_llm_runtime_status(
         hint = (
             "В админке выбран Perplexity, но PERPLEXITY_API_KEY не виден backend-контейнеру. "
             "Проверьте /opt/aisearch/.env и пересоздайте backend/worker."
-        )
-    elif active_provider == "yandex_gpt" and (anthropic_loaded or deepseek_loaded or gigachat_loaded):
-        hint = (
-            "В .env есть ключ альтернативного LLM, но в БД активен Yandex GPT — "
-            "смените LLM в админке и нажмите «Сохранить»."
         )
     return {
         "active_provider": active_provider,

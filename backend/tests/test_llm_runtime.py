@@ -91,3 +91,29 @@ class TestLlmRuntime(unittest.TestCase):
         st = build_llm_runtime_status("gigachat", S())  # type: ignore[arg-type]
         self.assertTrue(st["gigachat_mock_active"])
         self.assertIn("GIGACHAT_CREDENTIALS", st["hint"] or "")
+
+    def test_yandex_with_deepseek_key_has_no_switch_hint(self):
+        class S:
+            anthropic_api_key = ""
+            deepseek_api_key = "sk-deepseek-abcdefgh"
+            gigachat_credentials = ""
+            perplexity_api_key = ""
+
+            @property
+            def anthropic_configured(self):
+                return False
+
+            @property
+            def deepseek_configured(self):
+                return True
+
+            @property
+            def gigachat_configured(self):
+                return False
+
+            @property
+            def perplexity_configured(self):
+                return False
+
+        st = build_llm_runtime_status("yandex_gpt", S())  # type: ignore[arg-type]
+        self.assertIsNone(st["hint"])
