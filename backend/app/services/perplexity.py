@@ -30,6 +30,9 @@ logger = logging.getLogger(__name__)
 AnswerModel = Literal["lite", "pro"]
 
 PERPLEXITY_PROVIDER_ID = "perplexity"
+# Текущие fast и low работают на этой модели. Прямой ответ без effort не получает web_search.
+_DIRECT_MODEL = "openai/gpt-6-luna"
+_MAX_SEARCH_SOURCES = 15
 
 _CITATION_RULES = (
     "Цитируй источники нумерованными метками [1], [2] сразу после утверждения. "
@@ -257,10 +260,20 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
         return agent_input_messages(messages)
 
     def _search_payload(self, query: str, history: list[tuple[str, str]], *, model: AnswerModel, prior_sources_block: str) -> dict[str, Any]:
+        # instructions у effort заменяет его системный промпт, включая требование вызвать web_search.
+        # Правила Glosix кладём в реплику пользователя и оставляем промпт уровня effort.
+        items = self._conversation(query, history, prior_sources_block=prior_sources_block)
+        prefix = _SYSTEM_SEARCH
+        if model == "pro":
+            prefix += (
+                "\nЕсли вопрос про человека, место, предмет или событие, "
+                "вызови image_search и не подменяй поиск картинок текстовым ответом."
+            )
+        if items and items[-1]["role"] == "user":
+            items[-1]["content"] = f"{prefix}\n\n{items[-1]['content']}"[:8000]
         payload: dict[str, Any] = {
             "effort": self._model_name(model),
-            "instructions": _SYSTEM_SEARCH,
-            "input": self._conversation(query, history, prior_sources_block=prior_sources_block),
+            "input": items,
             "stream": True,
             "language_preference": "ru",
             "max_output_tokens": 2800,
@@ -286,16 +299,15 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
         max_output_tokens: int,
         temperature: float,
     ) -> dict[str, Any]:
+        # Без effort и без tools модель не ищет. tool_choice=none не снимает инструменты уровня effort.
         return {
-            "effort": self._model_name(model),
+            "model": _DIRECT_MODEL,
             "instructions": instructions,
             "input": input_items,
             "stream": stream,
             "language_preference": "ru",
             "max_output_tokens": max_output_tokens,
             "temperature": temperature,
-            # Уровень effort всегда несёт web_search; пустой tools его не снимает.
-            "tool_choice": "none",
         }
 
     async def stream_search_answer(
@@ -337,7 +349,10 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
         rewriter = CitationRewriter()
 
         def _sources() -> list[SearchSource]:
-            return map_perplexity_sources(search_results=order_search_results(raw_results))
+            return map_perplexity_sources(
+                search_results=order_search_results(raw_results),
+                max_sources=_MAX_SEARCH_SOURCES,
+            )
 
         try:
             async with self._http_client(timeout=timeout) as client:
@@ -363,19 +378,15 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
                             raise YandexServiceError("perplexity", _stream_error_message(event))
 
                         if kind == "response.reasoning.search_results":
-                            raw_results.extend(
-                                r for r in (event.get("results") or []) if isinstance(r, dict)
-                            )
+                            _merge_search_results(raw_results, event.get("results"))
                         elif kind == "response.reasoning.image_search_results":
-                            images.extend(_image_dicts(event.get("results")))
+                            _merge_images(images, event.get("results"))
                         elif kind == "response.output_item.done":
                             item = event.get("item") if isinstance(event.get("item"), dict) else {}
                             if item.get("type") == "search_results":
-                                raw_results.extend(
-                                    r for r in (item.get("results") or []) if isinstance(r, dict)
-                                )
+                                _merge_search_results(raw_results, item.get("results"))
                             elif item.get("type") == "image_search_results":
-                                images.extend(_image_dicts(item.get("results")))
+                                _merge_images(images, item.get("results"))
 
                         if kind in ("response.completed", "response.incomplete"):
                             resp = event.get("response") if isinstance(event.get("response"), dict) else {}
@@ -383,10 +394,8 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
                                 model_id = str(resp["model"])
                             if isinstance(resp.get("usage"), dict):
                                 usage = resp["usage"]
-                            if not raw_results:
-                                raw_results.extend(search_results_from_response(resp))
-                            if not images:
-                                images.extend(_image_dicts(image_results_from_response(resp)))
+                            _merge_search_results(raw_results, search_results_from_response(resp))
+                            _merge_images(images, image_results_from_response(resp))
                         sources = _sources()
                         if sources and len(sources) > sources_sent_count:
                             sources_sent_count = len(sources)
@@ -557,11 +566,32 @@ def _stream_error_message(event: dict[str, Any]) -> str:
     return f"Perplexity недоступен: {message[:300]}"
 
 
-def _image_dicts(results: Any) -> list[dict[str, Any]]:
-    out: list[dict[str, Any]] = []
+def _merge_search_results(target: list[dict[str, Any]], results: Any) -> None:
+    seen = {
+        (item.get("id"), str(item.get("url") or "").strip().lower())
+        for item in target
+    }
     if not isinstance(results, list):
-        return out
+        return
+    for item in results:
+        if not isinstance(item, dict):
+            continue
+        key = (item.get("id"), str(item.get("url") or "").strip().lower())
+        if not key[1] or key in seen:
+            continue
+        seen.add(key)
+        target.append(item)
+
+
+def _merge_images(target: list[dict[str, Any]], results: Any) -> None:
+    seen = {str(img.get("image_url") or "") for img in target}
+    if not isinstance(results, list):
+        return
     for img in results:
-        if isinstance(img, dict) and img.get("image_url"):
-            out.append(img)
-    return out
+        if not isinstance(img, dict):
+            continue
+        url = str(img.get("image_url") or "").strip()
+        if not url or url in seen:
+            continue
+        seen.add(url)
+        target.append(img)

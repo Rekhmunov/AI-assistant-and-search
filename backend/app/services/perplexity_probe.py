@@ -5,8 +5,7 @@ from __future__ import annotations
 import httpx
 
 from app.core.config import Settings, get_settings
-from app.services.perplexity import output_text_from_response
-from app.services.perplexity_effort import normalize_effort
+from app.services.perplexity import _DIRECT_MODEL, output_text_from_response
 
 
 async def probe_perplexity(settings: Settings | None = None) -> dict:
@@ -14,12 +13,10 @@ async def probe_perplexity(settings: Settings | None = None) -> dict:
     if not s.perplexity_configured:
         return {"ok": False, "error": "PERPLEXITY_API_KEY не задан в .env"}
 
-    effort = normalize_effort(s.perplexity_model_lite, "fast")
     url = f"{s.perplexity_base_url.rstrip('/')}/v1/agent"
     payload = {
-        "effort": effort,
+        "model": _DIRECT_MODEL,
         "max_output_tokens": 32,
-        "tool_choice": "none",
         "input": "Ответь одним словом: ок",
     }
     headers = {
@@ -37,8 +34,7 @@ async def probe_perplexity(settings: Settings | None = None) -> dict:
             text = output_text_from_response(data)[:80]
             return {
                 "ok": True,
-                "model": data.get("model") or effort,
-                "effort": data.get("effort") or effort,
+                "model": data.get("model") or _DIRECT_MODEL,
                 "sample": text,
             }
     except httpx.HTTPError as e:

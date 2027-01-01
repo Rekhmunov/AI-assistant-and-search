@@ -37,9 +37,11 @@ def map_perplexity_sources(
             seen.add(url.lower())
             title = str(item.get("title") or "").strip() or _domain_from_url(url) or url
             snippet = str(item.get("snippet") or "").strip()
+            raw_id = item.get("id")
+            index = raw_id if isinstance(raw_id, int) and raw_id > 0 else len(out) + 1
             out.append(
                 SearchSource(
-                    index=len(out) + 1,
+                    index=index,
                     url=url,
                     title=title[:500],
                     snippet=snippet[:2000],

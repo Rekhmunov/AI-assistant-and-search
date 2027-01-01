@@ -5,6 +5,8 @@ from app.services.perplexity_sources import map_perplexity_sources
 from app.services.providers.factory import create_llm_provider, llm_model_label
 from app.services.perplexity import (
     CitationRewriter,
+    _merge_images,
+    _merge_search_results,
     PerplexityProvider,
     agent_input_messages,
     is_perplexity_provider,
@@ -65,10 +67,14 @@ def test_agent_url_is_not_sonar():
     payload = llm._search_payload("курс доллара", [], model="pro", prior_sources_block="")
     assert payload["effort"] == "low"
     assert "model" not in payload
+    assert "instructions" not in payload
+    assert "image_search" in payload["input"][-1]["content"]
     assert any(tool.get("type") == "image_search" for tool in payload["tools"])
     lite = llm._search_payload("что такое НДС", [], model="lite", prior_sources_block="")
     assert lite["effort"] == "fast"
+    assert "instructions" not in lite
     assert "tools" not in lite
+    assert "что такое НДС" in lite["input"][-1]["content"]
 
 
 def test_direct_payload_disables_tools():
@@ -81,8 +87,9 @@ def test_direct_payload_disables_tools():
         max_output_tokens=32,
         temperature=0.2,
     )
-    assert payload["effort"] == "fast"
-    assert payload["tool_choice"] == "none"
+    assert payload["model"] == "openai/gpt-6-luna"
+    assert "effort" not in payload
+    assert "tools" not in payload
 
 
 def test_output_text_and_search_results_from_agent_response():
@@ -105,6 +112,21 @@ def test_output_text_and_search_results_from_agent_response():
     ordered = order_search_results(search_results_from_response(data))
     sources = map_perplexity_sources(search_results=ordered)
     assert [s.url for s in sources] == ["https://a.example", "https://b.example"]
+    assert [s.index for s in sources] == [1, 2]
+
+
+def test_duplicate_stream_results_are_merged_once():
+    results: list[dict] = []
+    batch = [{"id": 1, "url": "https://a.example", "title": "A", "snippet": "aa"}]
+    _merge_search_results(results, batch)
+    _merge_search_results(results, batch)
+    assert len(results) == 1
+
+    images: list[dict] = []
+    shot = [{"image_url": "https://img.example/a.jpg", "origin_url": "https://a.example"}]
+    _merge_images(images, shot)
+    _merge_images(images, shot)
+    assert len(images) == 1
 
 
 def test_citation_rewriter_maps_web_markers_across_chunks():

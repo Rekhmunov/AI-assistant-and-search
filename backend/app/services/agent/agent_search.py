@@ -102,7 +102,7 @@ async def run_agent_glosix_search(
             if event.sources and len(event.sources) > len(sources):
                 sources = diversify_sources_by_domain(
                     event.sources,
-                    max_sources=12,
+                    max_sources=15,
                     howto=route.intent == "howto" or answer_model == "pro",
                     prefer_official_docs=route.intent == "howto",
                 )
