@@ -456,17 +456,6 @@ async def _tool_loop(
     _forced_reply: str | None = None  # принудительный ответ (override LLM reply)
 
     for iteration in range(MAX_ORCHESTRATOR_ITERATIONS):
-        if iteration > 0:
-            allowed, _used, _limit = await limiter.check_search_limit(str(user.id), user.plan, user=user)
-            if not allowed:
-                msg = "Достигнут дневной лимит запросов. Попробуйте завтра или с тарифом Pro."
-                if mode == "runtime":
-                    return RuntimeLoopResult(text=msg, attachments=[]), tool_trace
-                return (
-                    LlmTurnResult(reply=msg, checklist=checklist or ChecklistState()),
-                    tool_trace,
-                )
-
         payload: list[dict[str, str]] = []
         if override_system_prompt:
             # Шаблонный промпт имеет приоритет — и в онбординге, и в runtime

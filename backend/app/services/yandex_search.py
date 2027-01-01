@@ -109,6 +109,9 @@ class YandexSearchService:
         if not self.settings.yandex_configured:
             return [s for s in MOCK_SOURCES[:limit]]
 
+        from app.services.usage_billing import charge_account_request
+
+        await charge_account_request()
         headers = {
             "Authorization": f"Api-Key {self.settings.yandex_api_key}",
             "Content-Type": "application/json",

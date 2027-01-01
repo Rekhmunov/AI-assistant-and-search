@@ -358,12 +358,6 @@ async def handle_agent_message(
         await db.flush()
         return user_msg, assistant_msg, agent
 
-    allowed, _used, _limit = await limiter.check_search_limit(str(user.id), user.plan)
-    if not allowed:
-        # Free users get a specific code so the frontend shows the upgrade modal
-        from app.models.user import Plan as _Plan
-        raise ValueError("free_rate_limit" if user.plan != _Plan.PRO else "rate_limit")
-
     display_text = text.strip()
     user_msg = await _user_message(db, thread, display_text or "📎 Файл загружен")
     status_cb = on_status or noop_status
@@ -376,6 +370,13 @@ async def handle_agent_message(
     )
     await emit_status(status_cb, "Анализирую задачу…")
 
+    from app.services.usage_billing import (
+        AccountLimitExceeded,
+        bind_account_billing,
+        reset_account_billing,
+    )
+
+    billing_token = bind_account_billing(user, limiter)
     try:
         return await _handle_agent_message_body(
             db,
@@ -391,6 +392,10 @@ async def handle_agent_message(
             on_status=status_cb,
             reporter=reporter,
         )
+    except AccountLimitExceeded as exc:
+        from app.models.user import Plan as _Plan
+
+        raise ValueError("free_rate_limit" if user.plan != _Plan.PRO else "rate_limit") from exc
     except ValueError:
         raise
     except Exception as exc:
@@ -406,6 +411,8 @@ async def handle_agent_message(
         )
         await db.commit()
         return user_msg, assistant, agent
+    finally:
+        reset_account_billing(billing_token)
 
 
 async def _handle_agent_message_body(

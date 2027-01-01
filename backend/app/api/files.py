@@ -242,6 +242,11 @@ def _export_block_error(exc: DocumentStructureError) -> HTTPException:
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="На сегодня лимит генерации документов исчерпан",
         )
+    if code == "account_rate_limit":
+        return HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="На сегодня лимит запросов исчерпан",
+        )
     if code == "content_too_short":
         return HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

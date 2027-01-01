@@ -280,6 +280,9 @@ class DeepSeekProvider(PromptedLLMMixin, LLMProvider):
         if not self.configured:
             return '{"needs_search": true, "search_query": "mock", "answer_model": "lite", "reason": "mock"}'
 
+        from app.services.usage_billing import charge_account_request
+
+        await charge_account_request()
         model_id = self._model_name(model)
         payload: dict[str, Any] = {
             "model": model_id,
@@ -316,6 +319,9 @@ class DeepSeekProvider(PromptedLLMMixin, LLMProvider):
         max_tokens: int,
         temperature: float,
     ) -> AsyncIterator[str]:
+        from app.services.usage_billing import charge_account_request
+
+        await charge_account_request()
         model_id = self._model_name(model)
         payload: dict[str, Any] = {
             "model": model_id,
@@ -507,6 +513,9 @@ class DeepSeekProvider(PromptedLLMMixin, LLMProvider):
         max_tokens: int,
         temperature: float,
     ) -> str:
+        from app.services.usage_billing import charge_account_request
+
+        await charge_account_request()
         model_id = self.settings.deepseek_model_lite
         payload: dict[str, Any] = {
             "model": model_id,
@@ -559,6 +568,9 @@ class DeepSeekProvider(PromptedLLMMixin, LLMProvider):
             async for part in _yield_text_paced("Ответ по фото (mock DeepSeek)."):
                 yield part
             return
+        from app.services.usage_billing import charge_account_request
+
+        await charge_account_request()
         system = await self.get_prompt("answer_vision", DEEPSEEK_ANSWER_VISION)
         messages = self._vision_messages(system, query, vision_images, history, prior_sources_block)
         model_id = self.settings.deepseek_model_lite

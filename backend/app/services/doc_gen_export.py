@@ -107,6 +107,43 @@ async def _export_chat_text(
     if user.plan != Plan.PRO:
         raise DocumentStructureError("doc_gen_pro_only")
 
+    from app.services.usage_billing import (
+        AccountLimitExceeded,
+        bind_account_billing,
+        reset_account_billing,
+    )
+
+    billing_token = bind_account_billing(user, limiter)
+    try:
+        return await _export_chat_text_charged(
+            db,
+            redis_client,
+            user,
+            limiter,
+            content=text,
+            title_hint=title_hint,
+            fmt=fmt,
+        )
+    except AccountLimitExceeded as exc:
+        raise DocumentStructureError("account_rate_limit") from exc
+    finally:
+        reset_account_billing(billing_token)
+
+
+async def _export_chat_text_charged(
+    db: AsyncSession,
+    redis_client: redis.Redis,
+    user: User,
+    limiter: RateLimiter,
+    *,
+    content: str,
+    title_hint: str | None,
+    fmt: str,
+) -> tuple[UUID, str, str, str, int]:
+    settings = get_settings()
+    user_id_str = str(user.id)
+    text = content
+
     reused = await _try_reuse_export(db, user, fmt=fmt, content=text, title_hint=title_hint)
     if reused:
         return reused

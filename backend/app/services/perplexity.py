@@ -332,6 +332,9 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
         )
         timeout = 180.0 if model == "pro" else 120.0
 
+        from app.services.usage_billing import charge_account_request
+
+        await charge_account_request()
         raw_results: list[dict[str, Any]] = []
         images: list[dict[str, Any]] = []
         usage: dict[str, Any] | None = None
@@ -457,6 +460,9 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
         else:
             system = await self.get_prompt("answer_direct", ANSWER_DIRECT)
 
+        from app.services.usage_billing import charge_account_request
+
+        await charge_account_request()
         payload = self._direct_payload(
             model=model,
             instructions=system,
@@ -502,6 +508,9 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
     ) -> str:
         if not self.configured:
             return "Mock: на фото объект для поиска."
+        from app.services.usage_billing import charge_account_request
+
+        await charge_account_request()
         payload = self._direct_payload(
             model="lite",
             instructions=await self.get_prompt("vision_search", PERPLEXITY_VISION_SEARCH),
@@ -537,6 +546,9 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
             async for part in _yield_text_paced("Ответ по фото (mock Perplexity)."):
                 yield part
             return
+        from app.services.usage_billing import charge_account_request
+
+        await charge_account_request()
         system = await self.get_prompt("answer_vision", ANSWER_DIRECT)
         payload = self._direct_payload(
             model=model,
@@ -601,6 +613,9 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
         if not self.configured:
             return _default_follow_up_suggestions(query)
 
+        from app.services.usage_billing import charge_account_request
+
+        await charge_account_request()
         system = await self.get_prompt("follow_ups_system", FOLLOW_UPS_SYSTEM)
         payload = self._direct_payload(
             model="lite",

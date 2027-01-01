@@ -128,6 +128,9 @@ class AliceFlashProvider(YandexGPTProvider):
         if not self.settings.yandex_configured:
             return '{"needs_search": true, "search_query": "mock", "answer_model": "lite", "reason": "mock"}'
 
+        from app.services.usage_billing import charge_account_request
+
+        await charge_account_request()
         payload = {
             "model": self._model_uri(model),
             "messages": _to_openai_messages(messages),
@@ -155,6 +158,9 @@ class AliceFlashProvider(YandexGPTProvider):
         max_tokens: int,
         temperature: float,
     ) -> AsyncIterator[str]:
+        from app.services.usage_billing import charge_account_request
+
+        await charge_account_request()
         payload = {
             "model": self._model_uri(model),
             "messages": _to_openai_messages(messages),

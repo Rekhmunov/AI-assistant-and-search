@@ -219,6 +219,9 @@ class YandexGPTProvider(PromptedLLMMixin, LLMProvider):
         if not self.settings.yandex_configured:
             return '{"needs_search": true, "search_query": "mock", "answer_model": "lite", "reason": "mock"}'
 
+        from app.services.usage_billing import charge_account_request
+
+        await charge_account_request()
         headers = {
             "Authorization": f"Api-Key {self.settings.yandex_api_key}",
             "Content-Type": "application/json",
@@ -327,6 +330,9 @@ class YandexGPTProvider(PromptedLLMMixin, LLMProvider):
             yield chunk
 
     async def _stream_completion(self, payload: dict, headers: dict) -> AsyncIterator[str]:
+        from app.services.usage_billing import charge_account_request
+
+        await charge_account_request()
         prev_len = 0
         stream_payload = {
             **payload,

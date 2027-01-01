@@ -75,6 +75,7 @@ def sources_to_json(sources: list[SearchSource]) -> list[dict]:
 
 
 from app.services.sse import sse_event
+from app.services.usage_billing import refund_account_requests
 
 logger = logging.getLogger(__name__)
 
@@ -222,6 +223,48 @@ class SearchFlowService:
         return user.plan == Plan.FREE and not self._is_guest(user)
 
     async def stream_search(
+        self,
+        db: AsyncSession,
+        user: User,
+        limiter: RateLimiter,
+        query: str,
+        thread_id: uuid.UUID | None,
+        attachment_ids: list[uuid.UUID] | None = None,
+        redis_client: redis.Redis | None = None,
+        client_ip: str | None = None,
+        retry_pending: bool = False,
+    ) -> AsyncIterator[str]:
+        from app.services.usage_billing import (
+            AccountLimitExceeded,
+            bind_account_billing,
+            refund_account_requests,
+            reset_account_billing,
+        )
+
+        token = bind_account_billing(user, limiter, client_ip)
+        try:
+            try:
+                async for event in self._stream_search_impl(
+                    db,
+                    user,
+                    limiter,
+                    query,
+                    thread_id,
+                    attachment_ids,
+                    redis_client=redis_client,
+                    client_ip=client_ip,
+                    retry_pending=retry_pending,
+                ):
+                    yield event
+            except AccountLimitExceeded as exc:
+                yield sse_event("error", {"code": exc.code, "message": exc.message})
+            except Exception:
+                await refund_account_requests()
+                raise
+        finally:
+            reset_account_billing(token)
+
+    async def _stream_search_impl(
         self,
         db: AsyncSession,
         user: User,
@@ -410,35 +453,13 @@ class SearchFlowService:
             flow.flow = "chat"
             flow.needs_search = False
 
-        allowed, used, limit = await limiter.check_search_limit(
-            user_id_str, user.plan, user, client_ip=client_ip
-        )
-        if not allowed:
-            if self._is_guest(user):
-                yield sse_event(
-                    "error",
-                    {
-                        "code": "guest_rate_limit",
-                        "message": (
-                            "Гостевой поиск включает всего 5 запросов. "
-                            "Зарегистрируйтесь для полного доступа к функциям сервиса."
-                        ),
-                    },
-                )
-            elif self._is_registered_free(user):
-                msg = (
-                    "На сегодня лимиты бесплатного поиска исчерпаны. "
-                    "Оформите Pro для продолжения."
-                )
-                yield sse_event("error", {"code": "free_rate_limit", "message": msg})
-            else:
-                msg = f"Лимит поисков: {limit}/день"
-                yield sse_event("error", {"code": "rate_limit", "message": msg})
-            return
+        used, limit = await limiter.usage_and_limit(user)
 
         if llm_provider_id != PERPLEXITY_PROVIDER_ID:
             if not await limiter.check_global_yandex_limit():
-                await limiter.release_search(user_id_str)
+                from app.services.usage_billing import refund_account_requests
+
+                await refund_account_requests()
                 yield sse_event("error", {"code": "global_limit", "message": "Сервис временно перегружен"})
                 return
 
@@ -698,7 +719,7 @@ class SearchFlowService:
                             )
                     except VisionNotSupportedError as e:
                         await db.rollback()
-                        await limiter.release_search(user_id_str)
+                        await refund_account_requests()
                         yield sse_event("error", {"code": "vision_unavailable", "message": str(e)})
                         return
 
@@ -1008,7 +1029,7 @@ class SearchFlowService:
                             yield sse_event("token", {"text": chunk})
                     except VisionNotSupportedError as e:
                         await db.rollback()
-                        await limiter.release_search(user_id_str)
+                        await refund_account_requests()
                         yield sse_event("error", {"code": "vision_unavailable", "message": str(e)})
                         return
                 elif route.needs_search and llm_provider_id != PERPLEXITY_PROVIDER_ID:
@@ -1131,7 +1152,9 @@ class SearchFlowService:
                         yield sse_event("token", {"text": chunk})
                 else:
                     await db.rollback()
-                    await limiter.release_search(user_id_str)
+                    from app.services.usage_billing import refund_account_requests
+
+                    await refund_account_requests()
                     yield sse_event(
                         "error",
                         {"code": "yandex_error", "message": str(e)},
@@ -1254,7 +1277,9 @@ class SearchFlowService:
                 except Exception:
                     logger.exception("Search finalize minimal persist failed")
                     await db.rollback()
-                    await limiter.release_search(user_id_str)
+                    from app.services.usage_billing import refund_account_requests
+
+                    await refund_account_requests()
                     if full_answer.strip():
                         search_completed = True
                         yield sse_event(
@@ -1280,6 +1305,7 @@ class SearchFlowService:
                     )
                     return
 
+            used, limit = await limiter.usage_and_limit(user)
             search_completed = True
             yield sse_event(
                 "done",
