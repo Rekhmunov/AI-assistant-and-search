@@ -66,7 +66,7 @@ async def run_agent_glosix_search(
     *,
     on_status: StatusCallback | None = None,
 ) -> AgentSearchResult:
-    """Поиск с источниками: Perplexity Sonar или Yandex Search + FactPipeline."""
+    """Поиск с источниками: Perplexity Agent API или Yandex Search + FactPipeline."""
     topic = normalize_user_query((query or "").strip())
     if not topic:
         return AgentSearchResult(
@@ -99,7 +99,7 @@ async def run_agent_glosix_search(
             model=answer_model,  # type: ignore[arg-type]
             prior_sources_block="",
         ):
-            if event.sources and not sources:
+            if event.sources and len(event.sources) > len(sources):
                 sources = diversify_sources_by_domain(
                     event.sources,
                     max_sources=12,

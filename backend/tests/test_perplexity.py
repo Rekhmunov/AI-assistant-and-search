@@ -1,8 +1,19 @@
-"""Perplexity Sonar: маппинг источников и фабрика провайдера."""
+"""Perplexity Agent API: уровни effort, источники и разбор ответа."""
 
+from app.core.config import Settings
 from app.services.perplexity_sources import map_perplexity_sources
 from app.services.providers.factory import create_llm_provider, llm_model_label
-from app.services.perplexity import PerplexityProvider, is_perplexity_provider, normalize_chat_messages
+from app.services.perplexity import (
+    CitationRewriter,
+    PerplexityProvider,
+    agent_input_messages,
+    is_perplexity_provider,
+    normalize_chat_messages,
+    order_search_results,
+    output_text_from_response,
+    search_results_from_response,
+)
+from app.services.perplexity_effort import normalize_effort
 from app.services.prompts.store import PromptStore
 
 
@@ -36,8 +47,81 @@ def test_create_perplexity_provider():
 
 def test_llm_model_label_perplexity():
     llm = create_llm_provider("perplexity", None, PromptStore(None, None))  # type: ignore[arg-type]
-    assert llm_model_label(llm, "lite") == "sonar"
-    assert llm_model_label(llm, "pro") == "sonar"
+    assert llm_model_label(llm, "lite") == "fast"
+    assert llm_model_label(llm, "pro") == "low"
+
+
+def test_legacy_sonar_env_maps_to_effort():
+    settings = Settings(perplexity_model_lite="sonar", perplexity_model_pro="sonar-pro")
+    assert settings.perplexity_model_lite == "fast"
+    assert settings.perplexity_model_pro == "low"
+    assert normalize_effort("sonar-reasoning-pro", "low") == "low"
+    assert normalize_effort("medium", "fast") == "medium"
+
+
+def test_agent_url_is_not_sonar():
+    llm = PerplexityProvider(Settings(perplexity_api_key="k", perplexity_base_url="https://api.perplexity.ai"))
+    assert llm._agent_url().endswith("/v1/agent")
+    payload = llm._search_payload("курс доллара", [], model="pro", prior_sources_block="")
+    assert payload["effort"] == "low"
+    assert "model" not in payload
+    assert any(tool.get("type") == "image_search" for tool in payload["tools"])
+    lite = llm._search_payload("что такое НДС", [], model="lite", prior_sources_block="")
+    assert lite["effort"] == "fast"
+    assert "tools" not in lite
+
+
+def test_direct_payload_disables_tools():
+    llm = PerplexityProvider(Settings(perplexity_api_key="k"))
+    payload = llm._direct_payload(
+        model="lite",
+        instructions="sys",
+        input_items="привет",
+        stream=False,
+        max_output_tokens=32,
+        temperature=0.2,
+    )
+    assert payload["effort"] == "fast"
+    assert payload["tool_choice"] == "none"
+
+
+def test_output_text_and_search_results_from_agent_response():
+    data = {
+        "output": [
+            {
+                "type": "search_results",
+                "results": [
+                    {"id": 2, "url": "https://b.example", "title": "B", "snippet": "bb"},
+                    {"id": 1, "url": "https://a.example", "title": "A", "snippet": "aa"},
+                ],
+            },
+            {
+                "type": "message",
+                "content": [{"type": "output_text", "text": "Ответ [1]"}],
+            },
+        ]
+    }
+    assert output_text_from_response(data) == "Ответ [1]"
+    ordered = order_search_results(search_results_from_response(data))
+    sources = map_perplexity_sources(search_results=ordered)
+    assert [s.url for s in sources] == ["https://a.example", "https://b.example"]
+
+
+def test_citation_rewriter_maps_web_markers_across_chunks():
+    rewriter = CitationRewriter()
+    assert rewriter.push("Факт [web:") == "Факт "
+    assert rewriter.push("2] дальше") == "[2] дальше"
+    assert rewriter.flush() == ""
+
+
+def test_agent_input_drops_system_role():
+    items = agent_input_messages(
+        [
+            {"role": "system", "content": "sys"},
+            {"role": "user", "content": "вопрос"},
+        ]
+    )
+    assert items == [{"type": "message", "role": "user", "content": "вопрос"}]
 
 
 def test_is_perplexity_provider():

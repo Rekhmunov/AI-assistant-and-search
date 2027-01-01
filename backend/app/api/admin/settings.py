@@ -287,7 +287,7 @@ async def probe_gigachat_api(
 async def probe_perplexity_api(
     _admin=Depends(require_permission("settings:read")),
 ):
-    """Тестовый запрос к Perplexity Sonar (disable_search) с ключом из .env."""
+    """Тестовый запрос к Perplexity Agent API без веб-поиска, ключ из .env."""
     return await probe_perplexity()
 
 

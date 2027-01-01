@@ -386,7 +386,7 @@ async def resolve_service_flow_perplexity_pro(
                 flow="search_rag", needs_search=False, answer_model="pro", reason=reason,
             )
 
-        # Текстовые/поисковые запросы → Perplexity sonar-pro (needs_search=True)
+        # Текстовые/поисковые запросы → Perplexity Agent API, effort low (needs_search=True)
         if flow_val == "perplexity" or flow_val not in (
             "chat", "image_generate", "image_edit", "image_compose",
             "video_generate", "export_chat_document",

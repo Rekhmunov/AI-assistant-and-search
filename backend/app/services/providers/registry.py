@@ -63,13 +63,12 @@ def list_llm_providers(settings: Settings) -> list[ProviderInfo]:
         ),
         ProviderInfo(
             id="perplexity",
-            label="Perplexity Sonar",
+            label="Perplexity",
             kind="llm",
             configured=settings.perplexity_configured,
             hint=(
-                "Встроенный веб-поиск Perplexity; Yandex Search и Search Planner не используются. "
-                "Галерея фото — через Yandex Image Search (нужны YANDEX_* ключи). "
-                "Lite и Pro в Glosix сейчас оба идут в sonar (sonar-pro отключён)."
+                "Agent API: Lite = fast, Pro = low. Встроенный веб-поиск; "
+                "Yandex Search и Search Planner не используются."
                 if settings.perplexity_configured
                 else "Нужен PERPLEXITY_API_KEY в .env (docs.perplexity.ai)"
             ),

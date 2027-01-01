@@ -1,4 +1,4 @@
-"""Маппинг citations / search_results Perplexity Sonar → SearchSource Glosix."""
+"""Маппинг search_results Perplexity Agent API → SearchSource Glosix."""
 
 from __future__ import annotations
 

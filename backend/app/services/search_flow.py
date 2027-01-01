@@ -905,7 +905,7 @@ class SearchFlowService:
                             if event.images:
                                 perplexity_images = event.images
                             # image_task здесь всегда None (Яндекс не запускается для Perplexity)
-                            if event.sources and not sources:
+                            if event.sources and len(event.sources) > len(sources):
                                 sources = diversify_sources_by_domain(
                                     event.sources,
                                     max_sources=12,

@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -99,13 +100,21 @@ class Settings(BaseSettings):
     gigachat_ca_bundle_file: str = ""
 
     perplexity_api_key: str = ""
-    # Sonar API: sonar = Lite (быстрый), sonar-pro = Pro (сложные запросы)
-    perplexity_model_lite: str = "sonar"
-    perplexity_model_pro: str = "sonar-pro"
+    # Agent API: Lite = fast, Pro = low. Старые sonar/sonar-pro в .env переводятся сюда.
+    perplexity_model_lite: str = "fast"
+    perplexity_model_pro: str = "low"
     perplexity_base_url: str = "https://api.perplexity.ai"
     perplexity_http_proxy: str = ""
     perplexity_search_recency_filter: str = ""
     perplexity_return_related_questions: bool = True
+
+    @model_validator(mode="after")
+    def _normalize_perplexity_efforts(self):
+        from app.services.perplexity_effort import normalize_effort
+
+        self.perplexity_model_lite = normalize_effort(self.perplexity_model_lite, "fast")
+        self.perplexity_model_pro = normalize_effort(self.perplexity_model_pro, "low")
+        return self
 
     yookassa_shop_id: str = ""
     yookassa_secret_key: str = ""

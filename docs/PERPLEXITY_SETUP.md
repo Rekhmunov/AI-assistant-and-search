@@ -1,13 +1,15 @@
-# Perplexity Sonar в Glosix
+# Perplexity Agent API в Glosix
 
 ## .env
 
 ```bash
 PERPLEXITY_API_KEY=pplx-xxxxxxxx
-PERPLEXITY_MODEL_LITE=sonar
-# sonar-pro пока не используется — все вызовы идут в sonar
-PERPLEXITY_MODEL_PRO=sonar-pro
+# Lite = fast, Pro = low
+PERPLEXITY_MODEL_LITE=fast
+PERPLEXITY_MODEL_PRO=low
 ```
+
+Старые значения `sonar` и `sonar-pro` в уже существующем `.env` при старте переводятся в `fast` и `low`. Запросы идут только на `POST /v1/agent`.
 
 Имя переменной **строго** `PERPLEXITY_API_KEY` (не `PPLX_API_KEY`).
 
@@ -38,7 +40,7 @@ bash scripts/update-prod.sh
 curl -s https://api.glosix.ru/health | jq '{perplexity_configured, perplexity_models, llm_runtime}'
 ```
 
-Ожидается `"perplexity_configured": true`.
+Ожидается `"perplexity_configured": true` и модели `fast` / `low`.
 
 Тест API:
 
@@ -48,6 +50,6 @@ curl -s https://api.glosix.ru/health/perplexity
 
 ## Админка
 
-LLM → **Perplexity Sonar** → Сохранить.
+LLM → **Perplexity** → Сохранить.
 
-При `llm_provider=perplexity` Yandex Search и Search Planner не используются — поиск встроен в Sonar.
+При `llm_provider=perplexity` Yandex Search и Search Planner не используются — поиск встроен в Agent API.

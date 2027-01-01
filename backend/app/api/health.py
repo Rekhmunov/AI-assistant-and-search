@@ -289,5 +289,5 @@ async def api_health_gigachat(_auth: Annotated[None, Depends(require_admin_or_ap
 
 @router.get("/health/perplexity")
 async def api_health_perplexity(_auth: Annotated[None, Depends(require_admin_or_api_key)]):
-    """Тест Perplexity Sonar с PERPLEXITY_API_KEY из .env."""
+    """Тест Perplexity Agent API с PERPLEXITY_API_KEY из .env."""
     return await probe_perplexity()
