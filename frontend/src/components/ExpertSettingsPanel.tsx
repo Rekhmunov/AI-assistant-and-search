@@ -166,9 +166,6 @@ export function ExpertSettingsPanel({ threadId, initialConfig }: Props) {
                 }}
               />
               <span>Использовать историю переписки</span>
-              <span className="expert-history-hint">
-                {useHistory ? "Агент помнит предыдущие сообщения" : "Каждое сообщение — независимое"}
-              </span>
             </label>
 
             <label className="expert-history-toggle">
@@ -181,9 +178,6 @@ export function ExpertSettingsPanel({ threadId, initialConfig }: Props) {
                 }}
               />
               <span>Использовать актуальный поиск</span>
-              <span className="expert-history-hint">
-                {useSearch ? "Ищет в интернете перед ответом" : "Отвечает из знаний модели"}
-              </span>
             </label>
 
             <div className="expert-settings-footer">

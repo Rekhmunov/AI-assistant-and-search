@@ -8615,10 +8615,6 @@ a.blog-sidebar-title:hover {
   flex-shrink: 0;
   cursor: pointer;
 }
-.expert-history-hint {
-  font-size: 0.75rem;
-  color: var(--muted);
-}
 .expert-settings-examples {
   padding: 10px 16px 14px;
   border-top: 1px solid var(--border-subtle);
