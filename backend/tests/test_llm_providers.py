@@ -35,8 +35,9 @@ def test_llm_model_label_yandex():
 def test_llm_model_label_deepseek():
     llm = create_llm_provider("deepseek", None, PromptStore(None, None))  # type: ignore[arg-type]
     assert llm_model_label(llm, "lite") == "deepseek-flash"
-    assert llm_model_label(llm, "pro") == "deepseek-v4-pro"
+    assert llm_model_label(llm, "pro") == "deepseek-flash"
     assert Settings(deepseek_model_lite="deepseek-v4-flash").deepseek_model_lite == "deepseek-flash"
     assert Settings(deepseek_model_lite="deepseek-v4-flash-vision-exp").deepseek_model_lite == "deepseek-flash"
+    assert Settings(deepseek_model_pro="deepseek-v4-pro").deepseek_model_pro == "deepseek-flash"
 
 

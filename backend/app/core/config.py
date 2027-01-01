@@ -78,7 +78,7 @@ class Settings(BaseSettings):
 
     deepseek_api_key: str = ""
     deepseek_model_lite: str = "deepseek-flash"
-    deepseek_model_pro: str = "deepseek-v4-pro"
+    deepseek_model_pro: str = "deepseek-flash"
     deepseek_base_url: str = "https://api.deepseek.com"
     deepseek_http_proxy: str = ""
 
@@ -117,6 +117,9 @@ class Settings(BaseSettings):
         self.yandex_gpt_lite_model = _current_yandex_model(self.yandex_gpt_lite_model)
         self.yandex_gpt_pro_model = _current_yandex_model(self.yandex_gpt_pro_model)
         self.deepseek_model_lite = _current_deepseek_lite_model(self.deepseek_model_lite)
+        self.deepseek_model_pro = _current_deepseek_lite_model(self.deepseek_model_pro)
+        if self.deepseek_model_pro == "deepseek-v4-pro":
+            self.deepseek_model_pro = "deepseek-flash"
         return self
 
     yookassa_shop_id: str = ""

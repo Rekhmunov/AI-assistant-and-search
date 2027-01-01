@@ -554,7 +554,7 @@ class DeepSeekProvider(PromptedLLMMixin, LLMProvider):
         model: AnswerModel = "pro",
         prior_sources_block: str = "",
     ) -> AsyncIterator[str]:
-        del model  # Картинки принимает только deepseek-flash, не deepseek-v4-pro.
+        del model  # Ответы DeepSeek идут в deepseek-flash.
         if not self.configured:
             async for part in _yield_text_paced("Ответ по фото (mock DeepSeek)."):
                 yield part
