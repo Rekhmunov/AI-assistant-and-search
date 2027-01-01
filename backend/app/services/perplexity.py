@@ -250,10 +250,12 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
         items = self._conversation(query, history, prior_sources_block=prior_sources_block)
         prefix = (search_prompt or "").strip() or _SYSTEM_SEARCH
         if model == "pro":
-            prefix += (
-                "\nЕсли вопрос про человека, место, предмет или событие, "
-                "вызови image_search и не подменяй поиск картинок текстовым ответом."
-            )
+            # Поиск картинок временно выключен.
+            # prefix += (
+            #     "\nЕсли вопрос про человека, место, предмет или событие, "
+            #     "вызови image_search и не подменяй поиск картинок текстовым ответом."
+            # )
+            pass
         if items and items[-1]["role"] == "user":
             items[-1]["content"] = f"{prefix}\n\n{items[-1]['content']}"[:8000]
         payload: dict[str, Any] = {
@@ -269,7 +271,8 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
         if recency:
             tools.append({"type": "web_search", "filters": {"search_recency_filter": recency}})
         if model == "pro":
-            tools.append({"type": "image_search", "max_results": 8})
+            # tools.append({"type": "image_search", "max_results": 8})
+            pass
         if tools:
             payload["tools"] = tools
         return payload

@@ -42,7 +42,7 @@ import { ThreadTabsBar, type ThreadTab } from "../components/ThreadTabsBar";
 import { TurnImageGallery } from "../components/TurnImageGallery";
 import { t } from "../i18n";
 import { findLastIndex } from "../lib/arrayUtils";
-import { useChatGeneratedImageLayout } from "../lib/generatedImageUrl";
+import { isGeneratedImageUrl, useChatGeneratedImageLayout } from "../lib/generatedImageUrl";
 import { wantsImageGeneration } from "../lib/imageGenRouting";
 import {
   buildThreadImageGroups,
@@ -64,6 +64,9 @@ import {
 } from "../lib/threadTurns";
 import { useDesktopLayout } from "../hooks/useDesktopLayout";
 import { useAuthStore } from "../store/authStore";
+
+/** Картинки из веб-поиска скрыты на сайте и в приложении. Блоки не удаляем. */
+const SHOW_SEARCH_IMAGES = false;
 
 function updateLastStreamingTurn(
   turns: ThreadTurn[],
@@ -1129,15 +1132,32 @@ export function Thread() {
     (turn) => !turn.streaming && answerHasText(turn.answer),
   );
 
-  const showImagesTab = !isAgentThread && threadHasSearchTurns(turns);
-  const totalImages = countThreadImages(turns);
-  const imageGroups = useMemo(() => buildThreadImageGroups(turns), [turns]);
+  const imageGroups = useMemo(() => {
+    const groups = buildThreadImageGroups(turns);
+    if (SHOW_SEARCH_IMAGES) return groups;
+    return groups
+      .map((group) => ({
+        ...group,
+        images: group.images.filter((img) => isGeneratedImageUrl(img.url)),
+      }))
+      .filter((group) => group.images.length > 0);
+  }, [turns]);
+  const showImagesTab =
+    !isAgentThread &&
+    (SHOW_SEARCH_IMAGES
+      ? threadHasSearchTurns(turns)
+      : imageGroups.length > 0 || searchPhase === "image_generating");
+  const totalImages = SHOW_SEARCH_IMAGES
+    ? countThreadImages(turns)
+    : imageGroups.reduce((sum, group) => sum + group.images.length, 0);
   const lastTurn = turns[turns.length - 1];
   const imagesLoading = Boolean(
     streaming &&
       lastTurn?.streaming &&
       (lastTurn.images?.length ?? 0) === 0 &&
-      (lastTurn.needsSearch || searchPhase === "image_generating"),
+      (SHOW_SEARCH_IMAGES
+        ? lastTurn.needsSearch || searchPhase === "image_generating"
+        : searchPhase === "image_generating"),
   );
 
   /** Мобилка: вкладка «Изображения» — новые фото сверху, сбрасываем scroll ответа. */
@@ -1273,6 +1293,7 @@ export function Thread() {
             const showImageGenPro = turn.errorCode === "free_image_gen_pro";
             const showEntityImages =
               (turn.images?.length ?? 0) > 0 &&
+              (SHOW_SEARCH_IMAGES || isImageGenTurn) &&
               (isImageGenTurn ||
                 (isLastTurn && !streaming && !lastTurnRevealing) ||
                 (!isLastTurn && !isActive));

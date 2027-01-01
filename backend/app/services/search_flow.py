@@ -623,12 +623,14 @@ class SearchFlowService:
         if not vision_only_answer and not hybrid_vision_search and not image_display_request:
             if flow.flow == "chat":
                 # Галерея сущностей (Yandex Image) грузится только при needs_search.
-                if not has_attachments and wants_entity_images(
-                    user_text, intent=str(route.intent)
-                ):
-                    route.needs_search = flow.needs_search or True
-                else:
-                    route.needs_search = flow.needs_search
+                # Поиск картинок временно выключен: не форсируем веб-поиск ради галереи.
+                # if not has_attachments and wants_entity_images(
+                #     user_text, intent=str(route.intent)
+                # ):
+                #     route.needs_search = flow.needs_search or True
+                # else:
+                #     route.needs_search = flow.needs_search
+                route.needs_search = flow.needs_search
                 route.answer_model = flow.answer_model
                 route.reason = f"llm_flow:{flow.reason}"
             elif flow.flow == "search_rag":
@@ -770,33 +772,36 @@ class SearchFlowService:
                     _skip_image_intents = frozenset({"howto", "edit_prior", "vision_image"})
                     # Для Perplexity картинки берём из самого Perplexity API (return_images=True).
                     # Яндекс image search не запускаем — чёткое разделение источников.
-                    run_image_search = (
-                        llm_provider_id != PERPLEXITY_PROVIDER_ID
-                        and settings.entity_images_enabled
-                        and settings.yandex_configured
-                        and not has_attachments
-                        and not vision_only_answer
-                        and str(route.intent) not in _skip_image_intents
-                        and wants_entity_images(user_text, intent=str(route.intent))
-                    )
+                    # Поиск картинок временно выключен: оставляем только текстовую выдачу.
+                    run_image_search = False
+                    # run_image_search = (
+                    #     llm_provider_id != PERPLEXITY_PROVIDER_ID
+                    #     and settings.entity_images_enabled
+                    #     and settings.yandex_configured
+                    #     and not has_attachments
+                    #     and not vision_only_answer
+                    #     and str(route.intent) not in _skip_image_intents
+                    #     and wants_entity_images(user_text, intent=str(route.intent))
+                    # )
                     image_task: asyncio.Task | None = None
                     if run_image_search:
-                        image_query = resolve_entity_image_query(
-                            user_text,
-                            llm_query,
-                            search_queries=None,
-                            is_continuation=thread_ctx.is_continuation,
-                            topic_type="general",
-                        )
-                        image_svc = YandexImageSearchService(settings)
-                        image_task = asyncio.create_task(
-                            image_svc.search_validated(
-                                image_query,
-                                limit=settings.entity_images_max,
-                                candidate_limit=settings.entity_images_candidate_limit,
-                                validate_timeout=settings.entity_images_validate_timeout_sec,
-                            )
-                        )
+                        # image_query = resolve_entity_image_query(
+                        #     user_text,
+                        #     llm_query,
+                        #     search_queries=None,
+                        #     is_continuation=thread_ctx.is_continuation,
+                        #     topic_type="general",
+                        # )
+                        # image_svc = YandexImageSearchService(settings)
+                        # image_task = asyncio.create_task(
+                        #     image_svc.search_validated(
+                        #         image_query,
+                        #         limit=settings.entity_images_max,
+                        #         candidate_limit=settings.entity_images_candidate_limit,
+                        #         validate_timeout=settings.entity_images_validate_timeout_sec,
+                        #     )
+                        # )
+                        pass
                     if isinstance(llm, PerplexityProvider):
                         images_emitted = False
                         perplexity_images: list[dict] = []
@@ -826,19 +831,19 @@ class SearchFlowService:
                             if event.text:
                                 full_answer += event.text
                                 yield sse_event("token", {"text": event.text})
-                        # Картинки от Perplexity — конвертируем в стандартный формат
-                        if perplexity_images:
-                            entity_images_json = [
-                                {
-                                    "url": img.get("image_url", ""),
-                                    "title": img.get("title", ""),
-                                    "page_url": img.get("origin_url", img.get("image_url", "")),
-                                    "width": img.get("width"),
-                                    "height": img.get("height"),
-                                }
-                                for img in perplexity_images
-                                if img.get("image_url")
-                            ]
+                        # Картинки от Perplexity временно не показываем.
+                        # if perplexity_images:
+                        #     entity_images_json = [
+                        #         {
+                        #             "url": img.get("image_url", ""),
+                        #             "title": img.get("title", ""),
+                        #             "page_url": img.get("origin_url", img.get("image_url", "")),
+                        #             "width": img.get("width"),
+                        #             "height": img.get("height"),
+                        #         }
+                        #         for img in perplexity_images
+                        #         if img.get("image_url")
+                        #     ]
                     retrieval_trace = {"ok": bool(sources), "provider": "perplexity"}
 
                 elif route.needs_search:
@@ -876,37 +881,40 @@ class SearchFlowService:
                     settings = get_settings()
                     image_intent = rewrite.intent if rewrite.intent in _VALID_INTENTS else route.intent
                     _skip_image_intents = frozenset({"howto", "edit_prior", "vision_image"})
-                    run_image_search = (
-                        settings.entity_images_enabled
-                        and settings.yandex_configured
-                        and not has_attachments
-                        and not vision_only_answer
-                        and str(image_intent) not in _skip_image_intents
-                        and rewrite.topic_type not in ("product_tech", "numeric", "program")
-                        and wants_entity_images(
-                            user_text,
-                            intent=str(image_intent),
-                            topic_type=rewrite.topic_type,
-                        )
-                    )
+                    # Поиск картинок временно выключен: оставляем только текстовую выдачу.
+                    run_image_search = False
+                    # run_image_search = (
+                    #     settings.entity_images_enabled
+                    #     and settings.yandex_configured
+                    #     and not has_attachments
+                    #     and not vision_only_answer
+                    #     and str(image_intent) not in _skip_image_intents
+                    #     and rewrite.topic_type not in ("product_tech", "numeric", "program")
+                    #     and wants_entity_images(
+                    #         user_text,
+                    #         intent=str(image_intent),
+                    #         topic_type=rewrite.topic_type,
+                    #     )
+                    # )
                     image_task: asyncio.Task | None = None
                     if run_image_search:
-                        image_query = resolve_entity_image_query(
-                            user_text,
-                            llm_query,
-                            search_queries=queries,
-                            is_continuation=thread_ctx.is_continuation,
-                            topic_type=rewrite.topic_type,
-                        )
-                        image_svc = YandexImageSearchService(settings)
-                        image_task = asyncio.create_task(
-                            image_svc.search_validated(
-                                image_query,
-                                limit=settings.entity_images_max,
-                                candidate_limit=settings.entity_images_candidate_limit,
-                                validate_timeout=settings.entity_images_validate_timeout_sec,
-                            )
-                        )
+                        # image_query = resolve_entity_image_query(
+                        #     user_text,
+                        #     llm_query,
+                        #     search_queries=queries,
+                        #     is_continuation=thread_ctx.is_continuation,
+                        #     topic_type=rewrite.topic_type,
+                        # )
+                        # image_svc = YandexImageSearchService(settings)
+                        # image_task = asyncio.create_task(
+                        #     image_svc.search_validated(
+                        #         image_query,
+                        #         limit=settings.entity_images_max,
+                        #         candidate_limit=settings.entity_images_candidate_limit,
+                        #         validate_timeout=settings.entity_images_validate_timeout_sec,
+                        #     )
+                        # )
+                        pass
 
                     def _enhance(q: str) -> str:
                         return normalize_user_query(q)[:400]
@@ -1040,7 +1048,9 @@ class SearchFlowService:
                     full_answer = ""
                 answer_hint = hint_clarify
                 if image_display_request:
-                    answer_hint = f"{answer_hint or ''}{image_display_answer_addon()}"
+                    # Галерея поиска скрыта: не обещаем пользователю, что фото уже показаны.
+                    # answer_hint = f"{answer_hint or ''}{image_display_answer_addon()}"
+                    pass
                 if vision_only_answer:
                     try:
                         async for chunk in stream_vision_answer(

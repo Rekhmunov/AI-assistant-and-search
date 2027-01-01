@@ -68,8 +68,8 @@ def test_agent_url_is_not_sonar():
     assert payload["effort"] == "low"
     assert "model" not in payload
     assert "instructions" not in payload
-    assert "image_search" in payload["input"][-1]["content"]
-    assert any(tool.get("type") == "image_search" for tool in payload["tools"])
+    assert "image_search" not in payload["input"][-1]["content"]
+    assert not any(tool.get("type") == "image_search" for tool in payload.get("tools") or [])
     lite = llm._search_payload("что такое НДС", [], model="lite", prior_sources_block="")
     assert lite["effort"] == "fast"
     assert "instructions" not in lite
