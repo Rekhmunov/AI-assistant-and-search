@@ -14,6 +14,14 @@ _MARKDOWN_RE = re.compile(
     r"(\*\*.+\*\*|__.+__|~~.+~~|\+\+.+?\+\+|\[.+\]\([^)]+\)|`[^`]+`|\^\^.+?\^\^)",
     re.DOTALL,
 )
+_HEADING_LINE_RE = re.compile(r"(?m)^#{1,6}\s+\S")
+_QUOTE_LINE_RE = re.compile(r"(?m)^>\s?")
+_FENCE_SPLIT_RE = re.compile(r"```[^\n]*\n?([\s\S]*?)(?:```|$)")
+_INLINE_TOKEN_RE = re.compile(
+    r"(`[^`\n]+`|\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|\[[^\]\n]+\]\([^)\n]+\)|\*[^*\n]+\*|_[^_\n]+_)"
+)
+_MD_LINK_RE = re.compile(r"^\[([^\]]+)\]\(([^)]+)\)$")
+_HTTP_HREF_RE = re.compile(r"^https?://", re.IGNORECASE)
 
 _BLOCK_TAGS = frozenset({"p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"})
 _LIST_TAGS = frozenset({"ul", "ol"})
@@ -38,7 +46,9 @@ def detect_max_text_format(text: str) -> str | None:
     """Вернуть format для MAX API или None для обычного текста."""
     if _HTML_TAG_RE.search(text):
         return "html"
-    if _MARKDOWN_RE.search(text):
+    if _MARKDOWN_RE.search(text) or _HEADING_LINE_RE.search(text) or _QUOTE_LINE_RE.search(text):
+        return "markdown"
+    if "```" in text:
         return "markdown"
     return None
 
@@ -67,6 +77,12 @@ def prepare_max_message(text: str, text_format: str | None = None) -> tuple[str,
     if text_format == "html":
         return _html_to_max_html(text), "html"
 
+    # Многострочный код MAX надёжнее показывает через HTML <pre>.
+    # Проверяем ограждение раньше HTML-тегов: внутри кода могут быть < и >.
+    # Готовый HTML нельзя прогонять через _html_to_max_html: тот снимает h1 и blockquote.
+    if text_format != "markdown" and "```" in text:
+        return truncate_max_html(markdown_to_max_html(text)), "html"
+
     if text_format == "markdown":
         return _plain_newlines_to_max_markdown(text), "markdown"
 
@@ -83,16 +99,141 @@ def prepare_max_message(text: str, text_format: str | None = None) -> tuple[str,
 def _plain_newlines_to_max_markdown(text: str) -> str:
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
-    paragraphs = text.split("\n\n")
+    blocks: list[str] = []
+    normal: list[str] = []
+    quote: list[str] = []
+
+    def flush_normal() -> None:
+        if normal:
+            blocks.append(_MD_SOFT_BREAK.join(normal))
+            normal.clear()
+
+    def flush_quote() -> None:
+        if quote:
+            blocks.append("\n".join(quote))
+            quote.clear()
+
+    for raw_line in text.split("\n"):
+        line = raw_line.strip()
+        if not line:
+            flush_normal()
+            flush_quote()
+            continue
+        heading = re.match(r"^#{1,6}\s+(.+)$", line)
+        if heading:
+            flush_normal()
+            flush_quote()
+            # MAX показывает все уровни заголовка одинаково, синтаксис — «# текст».
+            blocks.append("# " + heading.group(1).strip())
+            continue
+        if line.startswith(">"):
+            flush_normal()
+            quote.append("> " + line[1:].strip())
+            continue
+        flush_quote()
+        normal.append(line)
+    flush_normal()
+    flush_quote()
+    return "\n\n".join(blocks)
+
+
+def _inline_markdown_to_html(text: str) -> str:
     parts: list[str] = []
-    for para in paragraphs:
-        if not para.strip():
+    pos = 0
+    for match in _INLINE_TOKEN_RE.finditer(text):
+        parts.append(escape(text[pos:match.start()]))
+        token = match.group(0)
+        if token.startswith("`"):
+            parts.append(f"<code>{escape(token[1:-1])}</code>")
+        elif token.startswith("**") or token.startswith("__"):
+            parts.append(f"<b>{escape(token[2:-2])}</b>")
+        elif token.startswith("~~"):
+            parts.append(f"<s>{escape(token[2:-2])}</s>")
+        elif token.startswith("["):
+            link = _MD_LINK_RE.match(token)
+            href = (link.group(2).strip() if link else "")
+            label = link.group(1) if link else token
+            if link and _HTTP_HREF_RE.match(href):
+                parts.append(f'<a href="{escape(href, quote=True)}">{escape(label)}</a>')
+            else:
+                parts.append(escape(label if link else token))
+        else:
+            parts.append(f"<i>{escape(token[1:-1])}</i>")
+        pos = match.end()
+    parts.append(escape(text[pos:]))
+    return "".join(parts)
+
+
+def markdown_to_max_html(text: str) -> str:
+    """Markdown ответа → HTML MAX: заголовки, цитаты и блоки <pre>."""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    chunks: list[str] = []
+    pos = 0
+    for match in _FENCE_SPLIT_RE.finditer(text):
+        chunks.append(_markdown_blocks_to_html(text[pos:match.start()]))
+        code = match.group(1).rstrip("\n")
+        chunks.append(f"<pre>{escape(code)}</pre>")
+        pos = match.end()
+    chunks.append(_markdown_blocks_to_html(text[pos:]))
+    return "<br/><br/>".join(chunk for chunk in chunks if chunk)
+
+
+def _markdown_blocks_to_html(text: str) -> str:
+    if not text.strip():
+        return ""
+    blocks: list[str] = []
+    paragraph: list[str] = []
+    quote: list[str] = []
+
+    def flush_paragraph() -> None:
+        if paragraph:
+            blocks.append("<br/>".join(_inline_markdown_to_html(line) for line in paragraph))
+            paragraph.clear()
+
+    def flush_quote() -> None:
+        if quote:
+            body = "<br/>".join(_inline_markdown_to_html(line) for line in quote)
+            blocks.append(f"<blockquote>{body}</blockquote>")
+            quote.clear()
+
+    for raw_line in text.split("\n"):
+        line = raw_line.strip()
+        if not line:
+            flush_paragraph()
+            flush_quote()
             continue
-        lines = [line.strip() for line in para.split("\n") if line.strip()]
-        if not lines:
+        heading = re.match(r"^#{1,6}\s+(.+)$", line)
+        if heading:
+            flush_paragraph()
+            flush_quote()
+            blocks.append(f"<h1>{_inline_markdown_to_html(heading.group(1).strip())}</h1>")
             continue
-        parts.append(_MD_SOFT_BREAK.join(lines))
-    return "\n\n".join(parts)
+        if line.startswith(">"):
+            flush_paragraph()
+            quote.append(line[1:].strip())
+            continue
+        flush_quote()
+        paragraph.append(line)
+    flush_paragraph()
+    flush_quote()
+    return "<br/><br/>".join(blocks)
+
+
+def truncate_max_html(html: str, *, limit: int = MAX_MESSAGE_TEXT_LIMIT) -> str:
+    if len(html) <= limit:
+        return html
+    cut = html[: max(0, limit - 1)]
+    last_lt = cut.rfind("<")
+    last_gt = cut.rfind(">")
+    if last_lt > last_gt:
+        cut = cut[:last_lt]
+    if cut.count("<pre>") > cut.count("</pre>"):
+        cut += "</pre>"
+    if cut.count("<blockquote>") > cut.count("</blockquote>"):
+        cut += "</blockquote>"
+    if len(cut) >= limit:
+        cut = cut[: limit - 1]
+    return cut.rstrip() + "…"
 
 
 def _normalize_newlines(text: str) -> str:

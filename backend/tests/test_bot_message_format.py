@@ -74,6 +74,32 @@ def test_truncate_max_message_text():
     assert len(truncate_max_message_text("a" * 5000)) <= MAX_MESSAGE_TEXT_LIMIT
 
 
+def test_heading_and_quote_use_markdown():
+    text, fmt = prepare_max_message("## Раздел\n\n> цитата\n\nОбычный текст")
+    assert fmt == "markdown"
+    assert text.startswith("# Раздел")
+    assert "> цитата" in text
+    assert "**Раздел**" not in text
+
+
+def test_fenced_code_becomes_html_pre_and_keeps_heading():
+    source = "## Код\n\n```python\nprint(1)\nprint(2)\n```\n\nГотово."
+    text, fmt = prepare_max_message(source)
+    assert fmt == "html"
+    assert "<h1>Код</h1>" in text
+    assert "<pre>print(1)\nprint(2)</pre>" in text
+    assert "```" not in text
+    assert "Готово." in text
+    assert "</h1><br/><br/>" in text
+
+
+def test_fenced_code_escapes_html():
+    text, fmt = prepare_max_message("```\n<script>alert(1)</script>\n```")
+    assert fmt == "html"
+    assert "<script>" not in text
+    assert "&lt;script&gt;" in text
+
+
 def test_explicit_html_format_uses_br_tags():
     html = "<p>Строка 1<br>Строка 2</p>"
     text, fmt = prepare_max_message(html, text_format="html")

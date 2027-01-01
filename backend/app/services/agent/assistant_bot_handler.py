@@ -92,8 +92,7 @@ def _open_button(thread_id: uuid.UUID, settings) -> dict:
     }]])
 
 
-_HEADER_RE = re.compile(r"^#{1,6}\s+(.+)$", re.MULTILINE)
-_CODE_BLOCK_RE = re.compile(r"```[^\n]*\n?", re.MULTILINE)
+_FENCE_BLOCK_RE = re.compile(r"```[^\n]*\n[\s\S]*?```|```[\s\S]*$")
 _CITATION_RE = re.compile(r"\[\d+\]")
 _MULTI_NL_RE = re.compile(r"\n{3,}")
 _TABLE_SEP_RE = re.compile(r"^\|[\s\-:|\s]+\|$")
@@ -179,35 +178,117 @@ def _deduplicate_paragraphs(text: str, *, max_repeats: int = 2) -> str:
     return cleaned
 
 
+def _map_outside_fences(text: str, transform) -> str:
+    """Применяет преобразование только вне блоков ```...```."""
+    parts: list[str] = []
+    last = 0
+    for match in _FENCE_BLOCK_RE.finditer(text):
+        parts.append(transform(text[last:match.start()]))
+        parts.append(match.group(0))
+        last = match.end()
+    parts.append(transform(text[last:]))
+    return "".join(parts)
+
+
 def _format_for_max_chat(text: str) -> str:
     """
     Адаптирует LLM-ответ для красивого отображения в MAX-чате.
     Применяется ТОЛЬКО к ответам бота-ассистента, не к веб-приложению.
+    Заголовки и блоки кода сохраняются: MAX показывает их своей разметкой.
     """
-    text = _HEADER_RE.sub(r"**\1**", text)
-    text = _CODE_BLOCK_RE.sub("", text)
-    text = _CITATION_RE.sub("", text)
-    text = _convert_tables(text)
-    text = _MULTI_NL_RE.sub("\n\n", text)
+    text = _map_outside_fences(text, lambda chunk: _CITATION_RE.sub("", chunk))
+    text = _map_outside_fences(text, _convert_tables)
+    text = _map_outside_fences(text, lambda chunk: _MULTI_NL_RE.sub("\n\n", chunk))
     # Remove LLM hallucination loops (repeated paragraphs/sentences)
-    text = _deduplicate_paragraphs(text)
-    return text.strip()
+    fences: list[str] = []
+
+    def _stash(match: re.Match[str]) -> str:
+        fences.append(match.group(0))
+        return f"\n\nFENCEPLACEHOLDER{len(fences) - 1}\n\n"
+
+    stashed = _FENCE_BLOCK_RE.sub(_stash, text)
+    stashed = _deduplicate_paragraphs(stashed)
+    for index, fence in enumerate(fences):
+        stashed = stashed.replace(f"FENCEPLACEHOLDER{index}", fence)
+    return stashed.strip()
+
+
+def _split_long_fence(fence: str, max_len: int) -> list[str]:
+    """Делит слишком длинный блок кода и снова закрывает ограждение у каждой части."""
+    lines = fence.split("\n")
+    opener = lines[0] if lines else "```"
+    body = lines[1:]
+    if body and body[-1].strip() == "```":
+        body = body[:-1]
+    parts: list[str] = []
+    current: list[str] = []
+    budget = max(40, max_len - len(opener) - 8)
+    size = 0
+    for line in body:
+        extra = len(line) + 1
+        if current and size + extra > budget:
+            parts.append(opener + "\n" + "\n".join(current) + "\n```")
+            current = [line]
+            size = extra
+        else:
+            current.append(line)
+            size += extra
+    if current:
+        parts.append(opener + "\n" + "\n".join(current) + "\n```")
+    return parts or [fence[:max_len]]
 
 
 def _split_for_max(text: str, max_len: int = _MAX_TEXT_LEN) -> list[str]:
     """
     Разбивает текст на части по MAX-лимиту.
     Делит по абзацам → строкам → предложениям, чтобы не резать посередине.
+    Блок кода не разрывается, пока сам помещается в лимит.
     """
     if len(text) <= max_len:
         return [text]
+
+    segments: list[str] = []
+    last = 0
+    for match in _FENCE_BLOCK_RE.finditer(text):
+        if match.start() > last:
+            segments.append(text[last:match.start()])
+        fence = match.group(0)
+        if len(fence) <= max_len:
+            segments.append(fence)
+        else:
+            segments.extend(_split_long_fence(fence, max_len))
+        last = match.end()
+    if last < len(text):
+        segments.append(text[last:])
+
+    parts: list[str] = []
+    current = ""
+    for segment in segments:
+        if not segment:
+            continue
+        if len(segment) > max_len:
+            if current.strip():
+                parts.append(current.strip())
+                current = ""
+            parts.extend(_split_plain_for_max(segment, max_len))
+            continue
+        if current and len(current) + len(segment) > max_len:
+            parts.append(current.strip())
+            current = segment
+        else:
+            current += segment
+    if current.strip():
+        parts.append(current.strip())
+    return [part for part in parts if part]
+
+
+def _split_plain_for_max(text: str, max_len: int) -> list[str]:
     parts: list[str] = []
     while text:
         if len(text) <= max_len:
             parts.append(text)
             break
         chunk = text[:max_len]
-        # Ищем лучшее место для разрыва
         cut = -1
         for sep in ("\n\n", "\n", ". ", "! ", "? "):
             idx = chunk.rfind(sep)
@@ -220,7 +301,7 @@ def _split_for_max(text: str, max_len: int = _MAX_TEXT_LEN) -> list[str]:
                 cut = max_len
         parts.append(text[:cut].rstrip())
         text = text[cut:].lstrip()
-    return [p for p in parts if p]
+    return [part for part in parts if part]
 
 
 
