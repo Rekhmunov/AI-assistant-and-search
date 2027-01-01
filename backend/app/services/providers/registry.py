@@ -66,7 +66,7 @@ VALID_FREE_LLM_IDS = frozenset({"deepseek"})
 # Агентам нужен complete_text — Perplexity его не поддерживает
 VALID_AGENT_LLM_IDS = frozenset({"yandex_gpt", "deepseek"})
 VALID_SEARCH_IDS = frozenset({"yandex_search"})
-VALID_VISION_IDS = frozenset()
+VALID_VISION_IDS = frozenset({"perplexity"})
 VALID_IMAGE_GEN_IDS = frozenset()
 DEFAULT_IMAGE_GEN_PROVIDER = ""
 

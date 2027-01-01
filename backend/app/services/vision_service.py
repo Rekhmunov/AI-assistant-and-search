@@ -12,9 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.services.alice_vlm import AliceVLMProvider
 from app.services.anthropic_claude import AnthropicClaudeProvider
-from app.services.app_settings import get_setting
 from app.services.attachment_bundle import VisionImage
 from app.services.gigachat import GigaChatProvider
+from app.services.perplexity import PerplexityProvider
 from app.services.prompts.defaults import DEFAULT_VISION_PROVIDER
 from app.services.prompts.store import PromptStore
 from app.services.providers.registry import VALID_VISION_IDS
@@ -29,7 +29,7 @@ VISION_UNAVAILABLE_MSG = (
 
 # Приоритет Vision: Claude → GigaChat (Alice VLM как последний резерв).
 # Выбранный в админке провайдер ставится первым, остальные — в этом порядке.
-VISION_FALLBACK_ORDER: tuple[str, ...] = ()
+VISION_FALLBACK_ORDER: tuple[str, ...] = ("perplexity",)
 # alice_vlm модель gemma-3-27b-it отключена Яндексом — не используем как фолбэк
 _DISABLED_VISION_PROVIDERS = frozenset({"alice_vlm", "anthropic_claude"})
 
@@ -81,17 +81,19 @@ async def resolve_vision_provider_id(
     db: AsyncSession,
     redis_client: redis.Redis,
 ) -> str:
-    raw = await get_setting("vision_provider", db, redis_client)
-    pid = str(raw or DEFAULT_VISION_PROVIDER).strip()
-    return pid if pid in VALID_VISION_IDS else DEFAULT_VISION_PROVIDER
+    """Vision есть только когда Pro отвечает через Perplexity."""
+    from app.services.providers.factory import resolve_llm_provider_id
+
+    llm_id = await resolve_llm_provider_id(db, redis_client)
+    if llm_id == "perplexity":
+        return "perplexity"
+    return ""
 
 
 def build_vision_fallback_chain(primary: str) -> tuple[str, ...]:
-    if not VALID_VISION_IDS:
+    if primary != "perplexity":
         return ()
-    pid = primary if primary in VALID_VISION_IDS else DEFAULT_VISION_PROVIDER
-    tail = [p for p in VISION_FALLBACK_ORDER if p != pid]
-    return (pid, *tail)
+    return ("perplexity",)
 
 
 def _create_vision_backend(
@@ -105,6 +107,8 @@ def _create_vision_backend(
         return AnthropicClaudeProvider(settings, prompt_store=prompt_store)
     if provider_id == "gigachat":
         return GigaChatProvider(settings, prompt_store=prompt_store)
+    if provider_id == "perplexity":
+        return PerplexityProvider(settings, prompt_store=prompt_store)
     raise ValueError(f"Unknown vision provider: {provider_id}")
 
 
@@ -115,6 +119,8 @@ def _vision_configured(provider_id: str, settings: Settings) -> bool:
         return settings.anthropic_configured
     if provider_id == "gigachat":
         return settings.gigachat_configured
+    if provider_id == "perplexity":
+        return settings.perplexity_configured
     return False
 
 
@@ -150,6 +156,14 @@ async def _summarize_with_provider(
             provider_id, vi.filename, vi.media_type,
         )
     backend = _create_vision_backend(provider_id, settings, prompt_store)
+    if isinstance(backend, PerplexityProvider):
+        text = await backend.summarize_vision_for_search(
+            query,
+            vision_images,
+            history,
+            prior_sources_block=prior_sources_block,
+        )
+        return _check_vision_text(text, provider_id)
     if isinstance(backend, GigaChatProvider):
         text = await backend.summarize_vision_for_search(
             query,
@@ -198,7 +212,7 @@ async def _stream_with_provider(
         )
     backend = _create_vision_backend(provider_id, settings, prompt_store)
     answer_model = "pro" if model == "pro" else "lite"
-    if not isinstance(backend, (AliceVLMProvider, AnthropicClaudeProvider, GigaChatProvider)):
+    if not isinstance(backend, (AliceVLMProvider, AnthropicClaudeProvider, GigaChatProvider, PerplexityProvider)):
         raise VisionProviderRefusedError("gpt", f"{provider_id}: не поддерживается")
 
     parts: list[str] = []

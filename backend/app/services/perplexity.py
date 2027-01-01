@@ -13,6 +13,7 @@ import httpx
 
 from app.core.config import Settings, get_settings
 from app.services.llm_prompted import PromptedLLMMixin
+from app.services.attachment_bundle import VisionImage
 from app.services.llm_provider import LLMProvider, SearchSource
 from app.services.perplexity_effort import normalize_effort
 from app.services.perplexity_sources import map_perplexity_sources
@@ -293,7 +294,7 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
         *,
         model: AnswerModel,
         instructions: str,
-        input_items: list[dict[str, str]] | str,
+        input_items: list[dict[str, Any]] | str,
         stream: bool,
         max_output_tokens: int,
         temperature: float,
@@ -474,6 +475,100 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
             max_output_tokens=2000,
             temperature=0.35,
         )
+        async for piece in self._stream_direct_payload(payload):
+            yield piece
+
+    def _vision_input(
+        self,
+        query: str,
+        vision_images: list[VisionImage],
+        history: list[tuple[str, str]],
+        *,
+        prior_sources_block: str = "",
+    ) -> list[dict[str, Any]]:
+        items: list[dict[str, Any]] = list(
+            self._conversation(query, history, prior_sources_block=prior_sources_block)
+        )
+        if not items:
+            items.append({"type": "message", "role": "user", "content": (query or "Опиши изображение.")[:4000]})
+        text = items[-1].get("content")
+        if not isinstance(text, str):
+            text = query or "Опиши изображение."
+        parts: list[dict[str, str]] = [{"type": "input_text", "text": text}]
+        for image in vision_images[:8]:
+            mime = (image.media_type or "image/jpeg").split(";")[0].strip() or "image/jpeg"
+            raw = (image.data_base64 or "").strip()
+            if not raw:
+                continue
+            image_url = raw if raw.startswith("data:") else f"data:{mime};base64,{raw}"
+            parts.append({"type": "input_image", "image_url": image_url})
+        items[-1] = {"type": "message", "role": "user", "content": parts}
+        return items
+
+    async def summarize_vision_for_search(
+        self,
+        query: str,
+        vision_images: list[VisionImage],
+        history: list[tuple[str, str]],
+        *,
+        prior_sources_block: str = "",
+    ) -> str:
+        if not self.configured:
+            return "Mock: на фото объект для поиска."
+        payload = self._direct_payload(
+            model="lite",
+            instructions=(
+                "Ты помощник Glosix. По фото подготовь данные для веб-поиска. "
+                "Кратко, по-русски: что на изображении и что имеет смысл искать. "
+                "Не выдумывай то, чего не видно."
+            ),
+            input_items=self._vision_input(
+                query, vision_images, history, prior_sources_block=prior_sources_block
+            ),
+            stream=False,
+            max_output_tokens=900,
+            temperature=0.2,
+        )
+        try:
+            async with self._http_client(timeout=90.0) as client:
+                resp = await client.post(self._agent_url(), headers=self._headers(), json=payload)
+                if resp.status_code >= 400:
+                    raise YandexServiceError(
+                        "perplexity",
+                        f"Perplexity vision HTTP {resp.status_code}: {(resp.text or '')[:300]}",
+                        resp.status_code,
+                    )
+                return output_text_from_response(resp.json())
+        except httpx.HTTPError as e:
+            raise YandexServiceError("perplexity", "Perplexity недоступен (сеть)") from e
+
+    async def stream_answer_vision(
+        self,
+        query: str,
+        vision_images: list[VisionImage],
+        history: list[tuple[str, str]],
+        model: AnswerModel = "pro",
+        prior_sources_block: str = "",
+    ) -> AsyncIterator[str]:
+        if not self.configured:
+            async for part in _yield_text_paced("Ответ по фото (mock Perplexity)."):
+                yield part
+            return
+        system = await self.get_prompt("answer_vision", ANSWER_DIRECT)
+        payload = self._direct_payload(
+            model=model,
+            instructions=system,
+            input_items=self._vision_input(
+                query, vision_images, history, prior_sources_block=prior_sources_block
+            ),
+            stream=True,
+            max_output_tokens=2000,
+            temperature=0.3,
+        )
+        async for piece in self._stream_direct_payload(payload):
+            yield piece
+
+    async def _stream_direct_payload(self, payload: dict[str, Any]) -> AsyncIterator[str]:
         rewriter = CitationRewriter()
         emitted = False
         try:
