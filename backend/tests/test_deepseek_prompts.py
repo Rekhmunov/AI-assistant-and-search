@@ -37,4 +37,5 @@ def test_anthropic_answer_prompts_separate_from_deepseek():
 def test_deepseek_search_shares_glosix_rules_with_alice():
     assert PROMPT_DEFAULTS["deepseek_answer_search"] == PROMPT_DEFAULTS["yandex_gpt_answer_search"]
     assert "нарисуй" not in PROMPT_DEFAULTS["deepseek_answer_direct"]
-    assert "Мой эксперт" in PROMPT_DEFAULTS["yandex_gpt_answer_direct"]
+    assert "анализ документов и фото" in PROMPT_DEFAULTS["yandex_gpt_answer_direct"]
+    assert "Мой эксперт" not in PROMPT_DEFAULTS["yandex_gpt_answer_direct"]

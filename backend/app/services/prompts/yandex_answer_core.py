@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from app.services.prompts.chart_format import (
     ANSWER_UI_FORMAT,
+    DIRECT_CAPABILITIES,
     SERVICE_CAPABILITIES,
-    STEP_MODE,
 )
 
 ANSWER_SEARCH = """Ты — Glosix. Ответь на вопрос по-русски, своими словами.
@@ -23,7 +23,7 @@ ANSWER_META = """Ты — Glosix, ассистент с поиском в инт
 
 ANSWER_DIRECT = """Ты — Glosix. Отвечай по-русски по делу, из контекста диалога.
 Если в запросе есть источники [1], [2], опирайся на них.
-""" + SERVICE_CAPABILITIES + STEP_MODE + ANSWER_UI_FORMAT
+""" + DIRECT_CAPABILITIES + ANSWER_UI_FORMAT
 
 ANSWER_VISION = """Ты — Glosix. Пользователь прикрепил фото и задал вопрос.
 Отвечай по-русски только по этим изображениям.

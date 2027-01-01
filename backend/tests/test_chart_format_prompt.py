@@ -19,6 +19,23 @@ def test_answer_prompts_ask_for_any_ready_document():
     assert "договор, оферту" not in ANSWER_SEARCH
 
 
+def test_direct_answer_prompt_lists_short_capabilities():
+    line = "поиск в интернете с источниками, анализ документов и фото, множество агентных задач."
+    assert line in ANSWER_DIRECT
+    for key in (
+        "yandex_gpt_answer_direct",
+        "deepseek_answer_direct",
+        "gigachat_answer_direct",
+        "alice_vlm_answer_direct",
+        "perplexity_answer_direct",
+    ):
+        text = PROMPT_DEFAULTS[key]
+        assert line in text, key
+        assert "скачать в Word или PDF" not in text, key
+        assert "голосовой ввод" not in text, key
+        assert "отвечать по шагам" not in text, key
+
+
 def test_answer_prompts_ask_for_markdown_headings():
     line = "Отвечай в markdown. Заголовок раздела пиши как ## Название."
     assert line in ANSWER_SEARCH
