@@ -35,8 +35,8 @@ class TestFreeLlmProviderResolve(unittest.IsolatedAsyncioTestCase):
 
         with patch(
             "app.services.providers.factory.get_setting",
-            new=AsyncMock(side_effect=lambda key, *_a, **_k: "perplexity" if key == "llm_provider" else "deepseek"),
+            new=AsyncMock(side_effect=lambda key, *_a, **_k: "deepseek" if key == "llm_provider" else "deepseek"),
         ):
-            self.assertEqual(await resolve_llm_provider_id_for_user(db, redis, pro_user), "perplexity")
+            self.assertEqual(await resolve_llm_provider_id_for_user(db, redis, pro_user), "deepseek")
             self.assertEqual(await resolve_llm_provider_id_for_user(db, redis, free_user), "deepseek")
             self.assertEqual(await resolve_free_llm_provider_id(db, redis), "deepseek")

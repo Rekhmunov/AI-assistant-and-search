@@ -70,7 +70,7 @@ def build_llm_runtime_status(
             "В админке выбран Perplexity, но PERPLEXITY_API_KEY не виден backend-контейнеру. "
             "Проверьте /opt/aisearch/.env и пересоздайте backend/worker."
         )
-    elif active_provider == "yandex_gpt" and (anthropic_loaded or deepseek_loaded or gigachat_loaded or perplexity_loaded):
+    elif active_provider == "yandex_gpt" and (anthropic_loaded or deepseek_loaded or gigachat_loaded):
         hint = (
             "В .env есть ключ альтернативного LLM, но в БД активен Yandex GPT — "
             "смените LLM в админке и нажмите «Сохранить»."

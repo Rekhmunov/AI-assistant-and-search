@@ -38,13 +38,6 @@ def list_llm_providers(settings: Settings) -> list[ProviderInfo]:
                 else "Нужен DEEPSEEK_API_KEY в .env"
             ),
         ),
-        ProviderInfo(
-            id="perplexity",
-            label="Perplexity",
-            kind="llm",
-            configured=settings.perplexity_configured,
-            hint=None if settings.perplexity_configured else "Нужен PERPLEXITY_API_KEY в .env (docs.perplexity.ai)",
-        ),
     ]
 
 
@@ -61,7 +54,7 @@ def list_search_providers(settings: Settings) -> list[ProviderInfo]:
     ]
 
 
-VALID_LLM_IDS = frozenset({"yandex_gpt", "deepseek", "perplexity"})
+VALID_LLM_IDS = frozenset({"yandex_gpt", "deepseek"})
 VALID_FREE_LLM_IDS = frozenset({"deepseek"})
 # Агентам нужен complete_text — Perplexity его не поддерживает
 VALID_AGENT_LLM_IDS = frozenset({"yandex_gpt", "deepseek"})

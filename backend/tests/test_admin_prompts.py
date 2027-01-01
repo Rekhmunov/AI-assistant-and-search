@@ -1,8 +1,10 @@
 """Настройки провайдеров и промптов."""
 
-from app.services.app_settings import SETTING_KEYS, default_for_key
+from app.core.config import Settings
+from app.services.app_settings import SETTING_KEYS, _retire_provider_setting, default_for_key
 from app.services.prompts.catalog import PROMPT_CATALOG, PROMPT_SETTING_KEYS
 from app.services.prompts.defaults import DEFAULT_LLM_PROVIDER, DEFAULT_SEARCH_PROVIDER, PROMPT_DEFAULTS
+from app.services.providers.registry import VALID_LLM_IDS, list_llm_providers
 
 
 def test_prompt_catalog_matches_defaults():
@@ -25,6 +27,9 @@ def test_prompt_setting_keys_registered():
 def test_active_providers_have_editable_prompts():
     providers = {p.provider for p in PROMPT_CATALOG}
     assert {"yandex_gpt", "deepseek", "perplexity"} <= providers
+    assert VALID_LLM_IDS == frozenset({"yandex_gpt", "deepseek"})
+    assert [p.id for p in list_llm_providers(Settings())] == ["yandex_gpt", "deepseek"]
+    assert _retire_provider_setting("llm_provider", "perplexity") == DEFAULT_LLM_PROVIDER
     for prompt_id in (
         "deepseek_answer_search",
         "deepseek_rewriter_system",

@@ -78,7 +78,6 @@ interface DashboardMetrics {
 
 const PROBE_PROVIDERS = [
   { key: "deepseek",  label: "DeepSeek" },
-  { key: "perplexity",label: "Perplexity" },
   { key: "yandex",    label: "Яндекс" },
 ];
 
