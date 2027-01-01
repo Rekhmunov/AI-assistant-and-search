@@ -225,9 +225,6 @@ export function SettingsPage() {
                     </option>
                   ))}
                 </select>
-                <span className="hint-inline">
-                  Free: лимит free_searches_per_day, только lite-модель, без vision по фото
-                </span>
               </label>
 
               <label>
@@ -245,10 +242,6 @@ export function SettingsPage() {
                     </option>
                   ))}
                 </select>
-                <span className="hint-inline">
-                  Отдельный провайдер для оркестрации агентов. Perplexity недоступен (нет complete_text).
-                  Авто = первый настроенный в порядке DeepSeek → Yandex.
-                </span>
               </label>
 
               <label>
