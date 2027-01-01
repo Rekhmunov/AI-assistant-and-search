@@ -50,7 +50,6 @@ export function SettingsPage() {
   const { can } = useAuth();
   const [settings, setSettings] = useState<Record<string, unknown>>({});
   const [llmProviders, setLlmProviders] = useState<ProviderOption[]>([]);
-  const [freeLlmProviders, setFreeLlmProviders] = useState<ProviderOption[]>([]);
   const [agentLlmProviders, setAgentLlmProviders] = useState<ProviderOption[]>([]);
   const [searchProviders, setSearchProviders] = useState<ProviderOption[]>([]);
   const [visionProviders, setVisionProviders] = useState<ProviderOption[]>([]);
@@ -68,7 +67,6 @@ export function SettingsPage() {
       setSettings(r.settings);
       setLlmRuntime(r.llm_runtime ?? null);
       setLlmProviders(r.llm_providers);
-      setFreeLlmProviders(r.free_llm_providers ?? []);
       setAgentLlmProviders(r.agent_llm_providers ?? []);
       setSearchProviders(r.search_providers);
       setVisionProviders(r.vision_providers ?? []);
@@ -78,7 +76,6 @@ export function SettingsPage() {
   }, []);
 
   const llmProvider = String(settings.llm_provider ?? "yandex_gpt");
-  const freeLlmProvider = String(settings.free_llm_provider ?? "deepseek");
   const agentLlmProvider = String(settings.agent_llm_provider ?? "");
 
   const searchProvider = String(settings.search_provider ?? "yandex_search");
@@ -87,8 +84,8 @@ export function SettingsPage() {
 
   const promptProviderOrder = ["deepseek", "yandex_gpt"] as const;
   const promptProviderLabels: Record<string, string> = {
-    deepseek: "DeepSeek — Free и lite",
-    yandex_gpt: "Yandex GPT — Pro",
+    deepseek: "DeepSeek Flash",
+    yandex_gpt: "Yandex GPT",
   };
 
   const visiblePrompts = useMemo(
@@ -135,7 +132,6 @@ export function SettingsPage() {
       site_closed: Boolean(settings.site_closed),
       pro_purchase_disabled: Boolean(settings.pro_purchase_disabled),
       llm_provider: llmProvider,
-      free_llm_provider: freeLlmProvider,
       agent_llm_provider: agentLlmProvider,
       search_provider: searchProvider,
       vision_provider: visionProvider,
@@ -162,7 +158,6 @@ export function SettingsPage() {
       setSettings(updated.settings ?? {});
       if (updated.llm_runtime) setLlmRuntime(updated.llm_runtime);
       if (updated.llm_providers?.length) setLlmProviders(updated.llm_providers);
-      if (updated.free_llm_providers?.length) setFreeLlmProviders(updated.free_llm_providers);
       if (updated.agent_llm_providers?.length) setAgentLlmProviders(updated.agent_llm_providers);
       if (updated.search_providers?.length) setSearchProviders(updated.search_providers);
       if (updated.vision_providers?.length) setVisionProviders(updated.vision_providers);
@@ -199,7 +194,7 @@ export function SettingsPage() {
           {providersOpen && (
             <div id="settings-providers-panel" className="settings-section-panel">
               <label>
-                LLM для Pro (ответы и анализ)
+                Модель
                 <select
                   value={llmProvider}
                   onChange={(e) => setSettings({ ...settings, llm_provider: e.target.value })}
@@ -217,22 +212,6 @@ export function SettingsPage() {
                     {llmProviders.find((p) => p.id === llmProvider)?.hint}
                   </span>
                 )}
-              </label>
-
-              <label>
-                LLM для Free (только lite)
-                <select
-                  value={freeLlmProvider}
-                  onChange={(e) => setSettings({ ...settings, free_llm_provider: e.target.value })}
-                  disabled={!can("settings:write")}
-                >
-                  {(freeLlmProviders.length ? freeLlmProviders : llmProviders.filter((p) => p.id === "deepseek")).map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                      {!p.configured ? " (не настроен)" : ""}
-                    </option>
-                  ))}
-                </select>
               </label>
 
               <label>

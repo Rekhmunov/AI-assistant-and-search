@@ -29,7 +29,7 @@ def list_llm_providers(settings: Settings) -> list[ProviderInfo]:
         ),
         ProviderInfo(
             id="deepseek",
-            label="DeepSeek",
+            label="DeepSeek Flash",
             kind="llm",
             configured=deepseek_ok,
             hint=(

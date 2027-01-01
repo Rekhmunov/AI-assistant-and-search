@@ -13,7 +13,6 @@ import { Bot, Mic, ArrowUp, FileText, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { FileUploadError, uploadFile, fetchMe, fetchSession, fetchAppConfig } from "../api/client";
-import { ComposerModelSelector } from "./ComposerModelSelector";
 import { ComposerAttachMenu } from "./ComposerAttachMenu";
 import { ProUpgradeModal } from "./ProUpgradeModal";
 import { MobileNewThreadButton } from "./MobileNewThreadButton";
@@ -111,7 +110,7 @@ export function SearchComposer({
   const [inputFocused, setInputFocused] = useState(false);
   const [mobileComposerOpen, setMobileComposerOpen] = useState(false);
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
-  const [modelMenuOpen, setModelMenuOpen] = useState(false);
+  const modelMenuOpen = false;
   const [isDragOver, setIsDragOver] = useState(false);
   const dragCounterRef = useRef(0);
   const [proUpgradeModalOpen, setProUpgradeModalOpen] = useState(false);
@@ -496,18 +495,6 @@ export function SearchComposer({
     [engageMobileComposer],
   );
 
-  const handleModelMenuOpenChange = useCallback(
-    (open: boolean) => {
-      modelMenuOpenRef.current = open;
-      setModelMenuOpen(open);
-      if (open) {
-        engageMobileComposer();
-        setInputFocused(true);
-      }
-    },
-    [engageMobileComposer],
-  );
-
   useEffect(() => {
     if (!isMobileFocusLayout || !mobileComposerOpen) return;
 
@@ -660,14 +647,7 @@ export function SearchComposer({
     </button>
   );
 
-  const modelSelector = agentMode ? null : (
-    <ComposerModelSelector
-      plan={plan}
-      onOpenProModal={openProUpgradeModal}
-      keepFocusOnPress={isMobileFocusLayout}
-      onOpenChange={isMobileFocusLayout ? handleModelMenuOpenChange : undefined}
-    />
-  );
+  const modelSelector = null;
 
   const clearButton = hasComposerText ? (
     <button

@@ -1100,7 +1100,7 @@ export function PosterSettingsPanel({ threadId, initialConfig, enabled, onToggle
           </label>
           <label className={`poster-toggle${f ? " poster-toggle--disabled" : ""}`}>
             <input type="checkbox" checked={cfg.poster_reflection} disabled={f} onChange={(e) => patch("poster_reflection", e.target.checked)} />
-            <span>Проверка качества поста {isFree ? "(Lite ИИ, + 1 запрос)" : "(+ 1 запрос)"}</span>
+            <span>Проверка качества поста (+ 1 запрос)</span>
           </label>
         </div>
 

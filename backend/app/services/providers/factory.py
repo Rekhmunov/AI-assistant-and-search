@@ -55,9 +55,8 @@ async def resolve_llm_provider_id_for_user(
     redis_client: redis.Redis,
     user: User | None,
 ) -> str:
-    if user is not None and user.plan == Plan.PRO:
-        return await resolve_llm_provider_id(db, redis_client)
-    return await resolve_free_llm_provider_id(db, redis_client)
+    del user
+    return await resolve_llm_provider_id(db, redis_client)
 
 
 # Порядок авто-выбора агентского провайдера когда agent_llm_provider не задан
@@ -104,17 +103,16 @@ async def resolve_lite_llm(
     prompt_store: PromptStore | None = None,
 ) -> "ChatLLM":
     """
-    Возвращает lite-провайдер из настройки free_llm_provider.
-    Используется для вспомогательных задач: routing, rewriting, fact extraction, follow-ups.
-    Pro-провайдер зарезервирован только для финального ответа пользователю.
+    Возвращает выбранную модель для вспомогательных задач: routing, rewriting, fact extraction, follow-ups.
+    Free и Pro используют одну и ту же модель.
     """
     settings = settings or get_settings()
-    free_id = await resolve_free_llm_provider_id(db, redis_client)
+    llm_id = await resolve_llm_provider_id(db, redis_client)
     if prompt_store is None:
         from app.services.prompts.store import PromptStore as _PS
         prompt_store = _PS(db, redis_client)
-    lite_llm = create_llm_provider(free_id, settings, prompt_store)
-    return _wrap_llm_fallback(free_id, lite_llm, settings, prompt_store)
+    lite_llm = create_llm_provider(llm_id, settings, prompt_store)
+    return _wrap_llm_fallback(llm_id, lite_llm, settings, prompt_store)
 
 
 async def resolve_search_provider_id(db: AsyncSession, redis_client: redis.Redis) -> str:
@@ -195,7 +193,7 @@ async def resolve_agent_providers(
     """
     Как resolve_runtime_providers, но LLM выбирается из agent_llm_provider —
     отдельной настройки, независимой от поискового провайдера.
-    Free-пользователи всегда получают free_llm_provider.
+    Free и Pro используют одну выбранную модель.
     """
     settings = settings or get_settings()
     prompt_store = PromptStore(db, redis_client)
@@ -203,7 +201,7 @@ async def resolve_agent_providers(
     if user is not None and user.plan == Plan.PRO:
         llm_id = await resolve_agent_llm_provider_id(db, redis_client, settings)
     else:
-        llm_id = await resolve_free_llm_provider_id(db, redis_client)
+        llm_id = await resolve_llm_provider_id(db, redis_client)
 
     search_id = await resolve_search_provider_id(db, redis_client)
     llm = create_llm_provider(llm_id, settings, prompt_store)
