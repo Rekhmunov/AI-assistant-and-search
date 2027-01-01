@@ -77,7 +77,7 @@ class Settings(BaseSettings):
     anthropic_http_proxy: str = ""
 
     deepseek_api_key: str = ""
-    deepseek_model_lite: str = "deepseek-v4-flash"
+    deepseek_model_lite: str = "deepseek-flash"
     deepseek_model_pro: str = "deepseek-v4-pro"
     deepseek_base_url: str = "https://api.deepseek.com"
     deepseek_http_proxy: str = ""
@@ -116,6 +116,7 @@ class Settings(BaseSettings):
         self.perplexity_model_pro = normalize_effort(self.perplexity_model_pro, "low")
         self.yandex_gpt_lite_model = _current_yandex_model(self.yandex_gpt_lite_model)
         self.yandex_gpt_pro_model = _current_yandex_model(self.yandex_gpt_pro_model)
+        self.deepseek_model_lite = _current_deepseek_lite_model(self.deepseek_model_lite)
         return self
 
     yookassa_shop_id: str = ""
@@ -220,6 +221,17 @@ _LEGACY_YANDEX_MODELS = {
 def _current_yandex_model(model: str) -> str:
     key = (model or "").strip()
     return _LEGACY_YANDEX_MODELS.get(key, key or "yandexgpt-5.1")
+
+
+_LEGACY_DEEPSEEK_LITE_MODELS = {
+    "deepseek-v4-flash": "deepseek-flash",
+    "deepseek-v4-flash-vision-exp": "deepseek-flash",
+}
+
+
+def _current_deepseek_lite_model(model: str) -> str:
+    key = (model or "").strip()
+    return _LEGACY_DEEPSEEK_LITE_MODELS.get(key, key or "deepseek-flash")
 
 
 @lru_cache
