@@ -43,12 +43,7 @@ def list_llm_providers(settings: Settings) -> list[ProviderInfo]:
             label="Perplexity",
             kind="llm",
             configured=settings.perplexity_configured,
-            hint=(
-                "Agent API: Lite = fast, Pro = low. Встроенный веб-поиск; "
-                "Yandex Search и Search Planner не используются."
-                if settings.perplexity_configured
-                else "Нужен PERPLEXITY_API_KEY в .env (docs.perplexity.ai)"
-            ),
+            hint=None if settings.perplexity_configured else "Нужен PERPLEXITY_API_KEY в .env (docs.perplexity.ai)",
         ),
     ]
 
