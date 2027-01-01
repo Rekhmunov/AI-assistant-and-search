@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Bell, ChevronRight, ClipboardList, BrainCircuit } from "lucide-react";
+import { Bell, ChevronRight, BrainCircuit } from "lucide-react";
 import { createAgentThreadWithTemplate } from "../api/client";
 import { MobilePageHeader } from "../components/MobilePageHeader";
 import { MobileNewThreadButton } from "../components/MobileNewThreadButton";
@@ -25,12 +25,6 @@ const TEMPLATE_META: Record<string, Omit<AgentTemplate, "id" | "title">> = {
     badges: ["Разовые", "По расписанию", "Личка и группы"],
     icon: <Bell size={26} strokeWidth={1.8} />,
     color: "#20808d",
-  },
-  secretary: {
-    description: "Записывает расходы из чата группы и формирует отчёты в Excel",
-    badges: ["Сумма + примечание", "Категории", "Отчёт в Excel"],
-    icon: <ClipboardList size={26} strokeWidth={1.8} />,
-    color: "#7c3aed",
   },
   expert: {
     description: "Ассистент с постоянной инструкцией. Задайте роль или правила — он запомнит их навсегда.",

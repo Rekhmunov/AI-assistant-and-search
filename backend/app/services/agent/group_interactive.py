@@ -65,6 +65,9 @@ async def handle_group_interactive(
                 return True
             continue
 
+        if _cfg.get("template") == "secretary":
+            continue
+
         # ── Отмена ожидающей записи ───────────────────────────────────────────
         if _cfg.get("template") == "secretary" and text.strip().lower() in {"отмена", "отменить", "cancel"}:
             from app.services.agent.agent_spec import load_agent_spec, save_agent_spec
@@ -171,6 +174,8 @@ async def handle_group_interactive(
 
     for agent in agents:
         cfg = agent_config(agent)
+        if str(cfg.get("template") or "") == "secretary":
+            continue
         command = normalize_dm_command(cfg.get("dm_command"))
         if not should_handle_group(
             agent,

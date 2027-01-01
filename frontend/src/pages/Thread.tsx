@@ -25,7 +25,6 @@ import { ImageGenStatusLine } from "../components/ImageGenStatusLine";
 import { DocGenStatusLine } from "../components/DocGenStatusLine";
 import { AgentActivityLogPanel } from "../components/AgentActivityLogPanel";
 import { ReminderSettingsPanel } from "../components/ReminderSettingsPanel";
-import { SecretarySettingsPanel } from "../components/SecretarySettingsPanel";
 import { ExpertSettingsPanel } from "../components/ExpertSettingsPanel";
 import { AgentThinkingPanel } from "../components/AgentThinkingPanel";
 import type { AgentThinkingEvent } from "../api/client";
@@ -1200,13 +1199,9 @@ export function Thread() {
             </div>
           )}
 
-          {/* Secretary agent: show expense tracking form */}
           {isAgentThread && threadId && thread?.title?.startsWith("Учет затрат") && (
             <div className="poster-settings-wrap">
-              <SecretarySettingsPanel
-                threadId={threadId}
-                initialConfig={thread?.agent_config ?? {}}
-              />
+              <p>Агент учёта затрат больше недоступен.</p>
             </div>
           )}
 

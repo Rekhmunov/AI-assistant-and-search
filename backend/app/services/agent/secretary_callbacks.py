@@ -37,6 +37,8 @@ async def handle_secretary_callback(
     if len(parts) < 3 or parts[0] != "secretary":
         await bot.answer_callback(callback_id)
         return False
+    await bot.answer_callback(callback_id, "Агент учёта затрат больше недоступен.")
+    return True
 
     action = parts[1]
     try:

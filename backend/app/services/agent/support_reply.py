@@ -68,6 +68,8 @@ async def build_interactive_reply(
         return "Агент постинга больше недоступен.", []
     if _removed_template == "scanner":
         return "Агент сканера документов больше недоступен.", []
+    if _removed_template == "secretary":
+        return "Агент учёта затрат больше недоступен.", []
     mode = interaction_mode(cfg)
     command, args = resolve_command_from_text(text, cfg)
     configured_cmd = cfg.get("dm_command")

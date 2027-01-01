@@ -301,6 +301,8 @@ async def patch_agent_config(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Агент не найден")
     if str((agent.config or {}).get("template") or "") == "poster":
         raise HTTPException(status_code=410, detail="Агент постинга больше недоступен")
+    if str((agent.config or {}).get("template") or "") == "secretary":
+        raise HTTPException(status_code=410, detail="Агент учёта затрат больше недоступен")
 
     # Security: these keys must ONLY be set through dedicated verified endpoints.
     # poster_channel_id → only via verify-channel (checks bot + user admin)
@@ -1072,12 +1074,8 @@ async def verify_secretary_group(
     user: Annotated[User, Depends(get_current_user)],
     redis_client: redis.Redis = Depends(get_redis),
 ):
-    """Verify bot presence in MAX group and save max_chat_id for secretary agent.
-
-    Body: {"group_id": "@group or numeric ID or link"} (required on first setup)
-    Falls back to stored max_chat_id when body.group_id is absent.
-    Also recompiles secretary rules when support_instructions is set.
-    """
+    """Агент учёта затрат снят."""
+    raise HTTPException(status_code=410, detail="Агент учёта затрат больше недоступен")
     result = await db.execute(
         select(Thread).where(
             Thread.id == thread_id,
@@ -1214,7 +1212,8 @@ async def get_secretary_records(
     limit: int = 50,
     offset: int = 0,
 ):
-    """Return expense records for secretary agent (paginated, newest first)."""
+    """Агент учёта затрат снят."""
+    raise HTTPException(status_code=410, detail="Агент учёта затрат больше недоступен")
     result = await db.execute(
         select(Thread).where(
             Thread.id == thread_id,
@@ -1249,7 +1248,8 @@ async def delete_secretary_record(
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[User, Depends(get_current_user)],
 ):
-    """Delete a single expense record by _id."""
+    """Агент учёта затрат снят."""
+    raise HTTPException(status_code=410, detail="Агент учёта затрат больше недоступен")
     result = await db.execute(
         select(Thread).where(
             Thread.id == thread_id,
@@ -1279,7 +1279,8 @@ async def clear_secretary_records(
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[User, Depends(get_current_user)],
 ):
-    """Clear all expense records for secretary agent."""
+    """Агент учёта затрат снят."""
+    raise HTTPException(status_code=410, detail="Агент учёта затрат больше недоступен")
     result = await db.execute(
         select(Thread).where(
             Thread.id == thread_id,

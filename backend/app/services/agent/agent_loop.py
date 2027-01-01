@@ -109,13 +109,14 @@ async def run_onboarding_loop(
 ) -> LlmTurnResult:
     """Настройка в Glosix: классификатор → специализированный промпт → рефлексия → память."""
     _removed_template = str((agent.config or {}).get("template") or "")
-    if _removed_template in {"poster", "scanner"}:
+    if _removed_template in {"poster", "scanner", "secretary"}:
+        _removed_replies = {
+            "poster": "Агент постинга больше недоступен.",
+            "scanner": "Агент сканера документов больше недоступен.",
+            "secretary": "Агент учёта затрат больше недоступен.",
+        }
         return LlmTurnResult(
-            reply=(
-                "Агент постинга больше недоступен."
-                if _removed_template == "poster"
-                else "Агент сканера документов больше недоступен."
-            ),
+            reply=_removed_replies[_removed_template],
             checklist=load_checklist(agent),
             ready_for_confirmation=False,
             activate=False,
@@ -322,14 +323,13 @@ async def run_runtime_loop(
 ) -> RuntimeLoopResult:
     """Исполнение в MAX: tools + рефлексия без checklist."""
     _removed_runtime = str((agent.config or {}).get("template") or "")
-    if _removed_runtime in {"poster", "scanner"}:
-        return RuntimeLoopResult(
-            text=(
-                "Агент постинга больше недоступен."
-                if _removed_runtime == "poster"
-                else "Агент сканера документов больше недоступен."
-            )
-        )
+    if _removed_runtime in {"poster", "scanner", "secretary"}:
+        _removed_runtime_replies = {
+            "poster": "Агент постинга больше недоступен.",
+            "scanner": "Агент сканера документов больше недоступен.",
+            "secretary": "Агент учёта затрат больше недоступен.",
+        }
+        return RuntimeLoopResult(text=_removed_runtime_replies[_removed_runtime])
     spec = load_agent_spec(agent)
     allow_test = True  # активный агент в MAX — пользователь инициировал диалог
 

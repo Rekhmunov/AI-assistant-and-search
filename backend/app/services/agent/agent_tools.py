@@ -99,6 +99,8 @@ async def execute_agent_tool(
         if name == "query_post_history":
             return {"ok": False, "tool": "query_post_history", "error": "Агент постинга больше недоступен"}
         if name == "store_agent_record":
+            if str((agent.config or {}).get("template") or "") == "secretary":
+                return {"ok": False, "tool": "store_agent_record", "error": "Агент учёта затрат больше недоступен"}
             result = _tool_store_record(agent, safe_args, author=author, chat_id=runtime_chat_id)
             # Для агента «Учет затрат»: автоматически отправляем подтверждение с кнопкой удаления.
             # Это гарантирует единый формат ответа независимо от поведения LLM.
@@ -173,7 +175,7 @@ async def execute_agent_tool(
         if name == "read_group_history":
             return await _tool_read_group_history(bot, safe_args)
         if name == "query_secretary_records":
-            return await _tool_query_secretary_records(db, user, safe_args)
+            return {"ok": False, "tool": "query_secretary_records", "error": "Агент учёта затрат больше недоступен"}
         if name == "save_agent_instructions":
             return _tool_save_agent_instructions(agent, safe_args)
         if name == "delete_agent_record":
