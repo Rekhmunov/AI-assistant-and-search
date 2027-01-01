@@ -47,10 +47,28 @@ def _looks_like_ole(data: bytes) -> bool:
 
 
 def _looks_like_pdf(data: bytes) -> bool:
-    return b"%PDF" in data[:1024]
+    head = data[:1024]
+    if head.startswith(b"\xef\xbb\xbf"):
+        head = head[3:]
+    return head.lstrip().startswith(b"%PDF")
+
+
+def _looks_like_utf16(data: bytes) -> bool:
+    if not (data.startswith(b"\xff\xfe") or data.startswith(b"\xfe\xff")):
+        return False
+    try:
+        text = data.decode("utf-16")
+    except UnicodeDecodeError:
+        return False
+    if not text:
+        return False
+    sample = text[:4096]
+    return "\x00" not in sample
 
 
 def _looks_like_text(data: bytes) -> bool:
+    if _looks_like_utf16(data):
+        return True
     sample = data[:8192]
     if b"\x00" in sample:
         return False
