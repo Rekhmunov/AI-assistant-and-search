@@ -1,49 +1,60 @@
-"""Vision работает только в режиме Perplexity."""
+"""Vision: фото анализирует DeepSeek Flash."""
 
-from app.services.perplexity import PerplexityProvider
-from app.services.attachment_bundle import VisionImage
+import base64
+from io import BytesIO
+
+from PIL import Image
+
 from app.core.config import Settings
+from app.services.attachment_bundle import VisionImage
+from app.services.deepseek import DeepSeekProvider, _deepseek_image_data_url
+from app.services.perplexity import PerplexityProvider
 from app.services.providers.registry import VALID_VISION_IDS
 from app.services.vision_service import (
     VISION_FALLBACK_ORDER,
     _looks_like_refusal,
     build_vision_fallback_chain,
+    resolve_vision_provider_id,
 )
 
 
-def test_vision_chain_only_for_perplexity():
-    assert VALID_VISION_IDS == frozenset({"perplexity"})
-    assert VISION_FALLBACK_ORDER == ("perplexity",)
-    assert build_vision_fallback_chain("perplexity") == ("perplexity",)
-    assert build_vision_fallback_chain("gigachat") == ()
+def test_vision_chain_uses_deepseek():
+    assert VALID_VISION_IDS == frozenset({"deepseek"})
+    assert VISION_FALLBACK_ORDER == ("deepseek",)
+    assert build_vision_fallback_chain("deepseek") == ("deepseek",)
+    assert build_vision_fallback_chain("perplexity") == ()
     assert build_vision_fallback_chain("") == ()
 
 
-def test_perplexity_vision_relabels_jpeg_saved_as_heic():
-    import base64
-    from io import BytesIO
-
-    from PIL import Image
-
+def test_deepseek_vision_relabels_jpeg_saved_as_heic():
     buf = BytesIO()
     Image.new("RGB", (8, 8), "red").save(buf, format="JPEG")
     encoded = base64.standard_b64encode(buf.getvalue()).decode("ascii")
-    llm = PerplexityProvider(Settings(perplexity_api_key="k"))
-    items = llm._vision_input(
-        "что на фото?",
-        [VisionImage(filename="a.heic", media_type="image/heic", data_base64=encoded)],
-        [],
+    image_url = _deepseek_image_data_url(
+        VisionImage(filename="a.heic", media_type="image/heic", data_base64=encoded)
     )
-    image_url = items[-1]["content"][1]["image_url"]
     assert image_url.startswith("data:image/jpeg;base64,")
 
 
-def test_perplexity_vision_input_attaches_image():
-    import base64
-    from io import BytesIO
+def test_deepseek_vision_messages_use_flash_and_attach_image():
+    buf = BytesIO()
+    Image.new("RGB", (8, 8), "blue").save(buf, format="JPEG")
+    encoded = base64.standard_b64encode(buf.getvalue()).decode("ascii")
+    llm = DeepSeekProvider(Settings(deepseek_api_key="k", deepseek_model_lite="deepseek-flash"))
+    messages = llm._vision_messages(
+        "sys",
+        "что на фото?",
+        [VisionImage(filename="a.jpg", media_type="image/jpeg", data_base64=encoded)],
+        [],
+    )
+    content = messages[-1]["content"]
+    assert content[0]["type"] == "text"
+    assert "что на фото?" in content[0]["text"]
+    assert content[1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
+    assert llm.settings.deepseek_model_lite == "deepseek-flash"
 
-    from PIL import Image
 
+def test_perplexity_vision_helpers_still_build_image_input():
     buf = BytesIO()
     Image.new("RGB", (8, 8), "blue").save(buf, format="JPEG")
     encoded = base64.standard_b64encode(buf.getvalue()).decode("ascii")
@@ -53,22 +64,25 @@ def test_perplexity_vision_input_attaches_image():
         [VisionImage(filename="a.jpg", media_type="image/jpeg", data_base64=encoded)],
         [],
     )
-    content = items[-1]["content"]
-    assert content[0]["type"] == "input_text"
-    assert "что на фото?" in content[0]["text"]
-    assert content[1]["image_url"].startswith("data:image/jpeg;base64,")
-    payload = llm._direct_payload(
-        model="pro",
-        instructions="sys",
-        input_items=items,
-        stream=True,
-        max_output_tokens=200,
-        temperature=0.2,
-    )
-    assert payload["model"] == "openai/gpt-6-luna"
-    assert "effort" not in payload
+    assert items[-1]["content"][1]["image_url"].startswith("data:image/jpeg;base64,")
 
 
 def test_looks_like_refusal_detects_russian_decline():
     assert _looks_like_refusal("Извините, я не могу обработать это изображение.")
     assert not _looks_like_refusal("На фото изображён чайник Bosch, модель видна на упаковке.")
+
+
+def test_resolve_vision_requires_deepseek_key(monkeypatch):
+    import asyncio
+
+    monkeypatch.setattr(
+        "app.services.vision_service.get_settings",
+        lambda: Settings(deepseek_api_key=""),
+    )
+    assert asyncio.run(resolve_vision_provider_id(None, None)) == ""
+
+    monkeypatch.setattr(
+        "app.services.vision_service.get_settings",
+        lambda: Settings(deepseek_api_key="k"),
+    )
+    assert asyncio.run(resolve_vision_provider_id(None, None)) == "deepseek"

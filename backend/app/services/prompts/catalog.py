@@ -146,6 +146,27 @@ _DEEPSEEK_PROMPTS: tuple[PromptDefinition, ...] = tuple(
 )
 
 PROMPT_CATALOG = PROMPT_CATALOG + _DEEPSEEK_PROMPTS
+PROMPT_CATALOG = tuple(
+    PromptDefinition(
+        id=p.id,
+        label="Ответ по фото",
+        group=p.group,
+        provider=p.provider,
+        description="Ответ DeepSeek Flash по прикреплённому фото.",
+        rows=p.rows,
+    )
+    if p.id == "deepseek_answer_vision"
+    else p
+    for p in PROMPT_CATALOG
+) + (
+    PromptDefinition(
+        id="deepseek_vision_search",
+        label="Описание фото перед поиском (system)",
+        group="Пайплайн поиска",
+        provider="deepseek",
+        rows=4,
+    ),
+)
 
 _GIGACHAT_PROMPTS: tuple[PromptDefinition, ...] = tuple(
     PromptDefinition(

@@ -1,4 +1,4 @@
-"""Vision: Alice VLM, GigaChat или Claude с fallback-цепочкой."""
+"""Vision: фото уходят в DeepSeek Flash."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from app.services.alice_vlm import AliceVLMProvider
 from app.services.anthropic_claude import AnthropicClaudeProvider
 from app.services.attachment_bundle import VisionImage
 from app.services.gigachat import GigaChatProvider
+from app.services.deepseek import DeepSeekProvider
 from app.services.perplexity import PerplexityProvider
 from app.services.prompts.defaults import DEFAULT_VISION_PROVIDER
 from app.services.prompts.store import PromptStore
@@ -29,7 +30,7 @@ VISION_UNAVAILABLE_MSG = (
 
 # Приоритет Vision: Claude → GigaChat (Alice VLM как последний резерв).
 # Выбранный в админке провайдер ставится первым, остальные — в этом порядке.
-VISION_FALLBACK_ORDER: tuple[str, ...] = ("perplexity",)
+VISION_FALLBACK_ORDER: tuple[str, ...] = ("deepseek",)
 # alice_vlm модель gemma-3-27b-it отключена Яндексом — не используем как фолбэк
 _DISABLED_VISION_PROVIDERS = frozenset({"alice_vlm", "anthropic_claude"})
 
@@ -49,6 +50,7 @@ _PROVIDER_LABELS = {
     "anthropic_claude": "Claude",
     "gigachat": "GigaChat",
     "alice_vlm": "Alice VLM",
+    "deepseek": "DeepSeek",
 }
 
 
@@ -81,19 +83,18 @@ async def resolve_vision_provider_id(
     db: AsyncSession,
     redis_client: redis.Redis,
 ) -> str:
-    """Vision есть только когда Pro отвечает через Perplexity."""
-    from app.services.providers.factory import resolve_llm_provider_id
-
-    llm_id = await resolve_llm_provider_id(db, redis_client)
-    if llm_id == "perplexity":
-        return "perplexity"
+    """Фото анализирует DeepSeek Flash, даже если Pro отвечает другой моделью."""
+    del db, redis_client
+    settings = get_settings()
+    if settings.deepseek_configured:
+        return "deepseek"
     return ""
 
 
 def build_vision_fallback_chain(primary: str) -> tuple[str, ...]:
-    if primary != "perplexity":
+    if primary != "deepseek":
         return ()
-    return ("perplexity",)
+    return ("deepseek",)
 
 
 def _create_vision_backend(
@@ -109,6 +110,8 @@ def _create_vision_backend(
         return GigaChatProvider(settings, prompt_store=prompt_store)
     if provider_id == "perplexity":
         return PerplexityProvider(settings, prompt_store=prompt_store)
+    if provider_id == "deepseek":
+        return DeepSeekProvider(settings, prompt_store=prompt_store)
     raise ValueError(f"Unknown vision provider: {provider_id}")
 
 
@@ -121,6 +124,8 @@ def _vision_configured(provider_id: str, settings: Settings) -> bool:
         return settings.gigachat_configured
     if provider_id == "perplexity":
         return settings.perplexity_configured
+    if provider_id == "deepseek":
+        return settings.deepseek_configured
     return False
 
 
@@ -156,7 +161,7 @@ async def _summarize_with_provider(
             provider_id, vi.filename, vi.media_type,
         )
     backend = _create_vision_backend(provider_id, settings, prompt_store)
-    if isinstance(backend, PerplexityProvider):
+    if isinstance(backend, (PerplexityProvider, DeepSeekProvider)):
         text = await backend.summarize_vision_for_search(
             query,
             vision_images,
@@ -212,7 +217,7 @@ async def _stream_with_provider(
         )
     backend = _create_vision_backend(provider_id, settings, prompt_store)
     answer_model = "pro" if model == "pro" else "lite"
-    if not isinstance(backend, (AliceVLMProvider, AnthropicClaudeProvider, GigaChatProvider, PerplexityProvider)):
+    if not isinstance(backend, (AliceVLMProvider, AnthropicClaudeProvider, GigaChatProvider, PerplexityProvider, DeepSeekProvider)):
         raise VisionProviderRefusedError("gpt", f"{provider_id}: не поддерживается")
 
     parts: list[str] = []

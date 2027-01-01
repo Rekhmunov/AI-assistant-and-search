@@ -16,6 +16,8 @@ from app.services.facts.format import format_fact_pack_for_prompt
 from app.services.facts.models import FactPack
 from app.services.llm_prompted import PromptedLLMMixin
 from app.services.llm_provider import LLMProvider, SearchSource
+from app.services.attachment_bundle import VisionImage
+from app.services.prompts.deepseek_defaults import DEEPSEEK_ANSWER_VISION, DEEPSEEK_VISION_SEARCH
 from app.services.prompts.defaults import (
     ANSWER_DIRECT,
     ANSWER_DOCUMENT,
@@ -56,6 +58,46 @@ def _deepseek_http_error_message(response: httpx.Response, *, model: str) -> str
     if detail:
         base += f": {detail}"
     return base
+
+
+_DEEPSEEK_IMAGE_MIMES = {
+    b"\xff\xd8\xff": "image/jpeg",
+    b"\x89PNG\r\n\x1a\n": "image/png",
+    b"GIF87a": "image/gif",
+    b"GIF89a": "image/gif",
+}
+
+
+def _deepseek_image_data_url(image: VisionImage) -> str:
+    """DeepSeek Flash принимает JPEG, PNG, GIF и WebP. Остальное переводим в JPEG."""
+    import base64
+
+    raw_b64 = (image.data_base64 or "").strip()
+    if raw_b64.startswith("data:") and "," in raw_b64:
+        raw_b64 = raw_b64.split(",", 1)[1]
+    if not raw_b64:
+        return ""
+    try:
+        data = base64.standard_b64decode(raw_b64)
+    except Exception:
+        return ""
+    mime = ""
+    for magic, detected in _DEEPSEEK_IMAGE_MIMES.items():
+        if data.startswith(magic):
+            mime = detected
+            break
+    if not mime and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        mime = "image/webp"
+    if not mime:
+        from app.services.attachment_bundle import convert_image_to_jpeg
+
+        converted = convert_image_to_jpeg(data)
+        if converted == data:
+            return ""
+        data = converted
+        mime = "image/jpeg"
+    encoded = base64.standard_b64encode(data).decode("ascii")
+    return f"data:{mime};base64,{encoded}"
 
 
 def _to_openai_messages(messages: list[dict]) -> list[dict[str, str]]:
@@ -433,3 +475,139 @@ class DeepSeekProvider(PromptedLLMMixin, LLMProvider):
             except json.JSONDecodeError:
                 pass
         return _default_follow_up_suggestions(query)
+
+    def _vision_messages(
+        self,
+        system: str,
+        query: str,
+        vision_images: list[VisionImage],
+        history: list[tuple[str, str]],
+        prior_sources_block: str = "",
+    ) -> list[dict[str, Any]]:
+        messages: list[dict[str, Any]] = [{"role": "system", "content": system}]
+        for role, text in history[-8:]:
+            cleaned = (text or "").strip()
+            if role in ("user", "assistant") and cleaned:
+                messages.append({"role": role, "content": cleaned[:2500]})
+        user_text = (query or "Опиши изображение.").strip()
+        if prior_sources_block:
+            user_text = f"{user_text}\n\n{prior_sources_block}"
+        parts: list[dict[str, Any]] = [{"type": "text", "text": user_text[:4000]}]
+        for image in vision_images[:8]:
+            image_url = _deepseek_image_data_url(image)
+            if image_url:
+                parts.append({"type": "image_url", "image_url": {"url": image_url}})
+        messages.append({"role": "user", "content": parts})
+        return messages
+
+    async def _complete_openai_messages(
+        self,
+        messages: list[dict[str, Any]],
+        *,
+        max_tokens: int,
+        temperature: float,
+    ) -> str:
+        model_id = self.settings.deepseek_model_lite
+        payload: dict[str, Any] = {
+            "model": model_id,
+            "max_tokens": max_tokens,
+            "temperature": temperature,
+            "messages": messages,
+            "thinking": {"type": "disabled"},
+        }
+        try:
+            async with self._http_client(timeout=90.0) as client:
+                response = await client.post(self._chat_url(), headers=self._headers(), json=payload)
+                response.raise_for_status()
+                data = response.json()
+        except httpx.HTTPStatusError as e:
+            logger.error("DeepSeek vision HTTP %s (%s): %s", e.response.status_code, model_id, e.response.text[:500])
+            raise YandexServiceError(
+                "gpt",
+                _deepseek_http_error_message(e.response, model=model_id),
+                e.response.status_code,
+            ) from e
+        except httpx.HTTPError as e:
+            logger.exception("DeepSeek vision request failed")
+            raise YandexServiceError("gpt", "DeepSeek недоступен (сеть)") from e
+        return self._text_from_completion(data)
+
+    async def summarize_vision_for_search(
+        self,
+        query: str,
+        vision_images: list[VisionImage],
+        history: list[tuple[str, str]],
+        *,
+        prior_sources_block: str = "",
+    ) -> str:
+        if not self.configured:
+            return "Mock: на фото объект для поиска."
+        system = await self.get_prompt("vision_search", DEEPSEEK_VISION_SEARCH)
+        messages = self._vision_messages(system, query, vision_images, history, prior_sources_block)
+        return await self._complete_openai_messages(messages, max_tokens=900, temperature=0.2)
+
+    async def stream_answer_vision(
+        self,
+        query: str,
+        vision_images: list[VisionImage],
+        history: list[tuple[str, str]],
+        model: AnswerModel = "pro",
+        prior_sources_block: str = "",
+    ) -> AsyncIterator[str]:
+        del model  # Картинки принимает только deepseek-flash, не deepseek-v4-pro.
+        if not self.configured:
+            async for part in _yield_text_paced("Ответ по фото (mock DeepSeek)."):
+                yield part
+            return
+        system = await self.get_prompt("answer_vision", DEEPSEEK_ANSWER_VISION)
+        messages = self._vision_messages(system, query, vision_images, history, prior_sources_block)
+        model_id = self.settings.deepseek_model_lite
+        payload: dict[str, Any] = {
+            "model": model_id,
+            "max_tokens": 2000,
+            "temperature": 0.3,
+            "stream": True,
+            "messages": messages,
+            "thinking": {"type": "disabled"},
+        }
+        try:
+            async with self._http_client(timeout=120.0) as client:
+                async with client.stream(
+                    "POST", self._chat_url(), headers=self._headers(), json=payload
+                ) as response:
+                    if response.status_code >= 400:
+                        body = (await response.aread()).decode("utf-8", errors="replace")[:500]
+                        logger.error("DeepSeek vision stream HTTP %s (%s): %s", response.status_code, model_id, body)
+                        req = httpx.Request("POST", self._chat_url())
+                        resp = httpx.Response(response.status_code, request=req, content=body.encode())
+                        raise YandexServiceError(
+                            "gpt",
+                            _deepseek_http_error_message(resp, model=model_id),
+                            response.status_code,
+                        )
+                    yielded = False
+                    async for line in response.aiter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        raw = line[5:].strip()
+                        if not raw or raw == "[DONE]":
+                            continue
+                        try:
+                            event = json.loads(raw)
+                        except json.JSONDecodeError:
+                            continue
+                        choices = event.get("choices") or []
+                        if not choices:
+                            continue
+                        delta = choices[0].get("delta") or {}
+                        text = delta.get("content")
+                        if text:
+                            yielded = True
+                            yield str(text)
+                    if not yielded:
+                        logger.warning("DeepSeek vision stream returned no content (model=%s)", model_id)
+        except YandexServiceError:
+            raise
+        except httpx.HTTPError as e:
+            logger.exception("DeepSeek vision stream failed")
+            raise YandexServiceError("gpt", "DeepSeek недоступен (сеть)") from e
