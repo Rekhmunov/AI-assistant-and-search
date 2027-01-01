@@ -8846,7 +8846,7 @@ a.blog-sidebar-title:hover {
 .poster-confirm-modal__actions { flex-direction: column; align-items: stretch; }
 
 /* ─── Reminder Settings Panel ──────────────────────────────────────────────── */
-.rm-panel { background: var(--surface, #fff); border: 1px solid var(--border, #d8e0e3); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+.rm-panel { background: var(--surface, #fff); border: 1px solid var(--border, #d8e0e3); border-radius: 12px; padding: 20px; margin-bottom: 16px; max-width: 100%; min-width: 0; box-sizing: border-box; }
 .rm-panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .rm-panel-title { font-size: 1.05rem; font-weight: 700; color: var(--text, #1a2328); margin: 0; }
 .rm-loading { color: var(--text-muted, #8fa0a8); font-size: 0.9rem; padding: 12px 0; }
@@ -8889,20 +8889,43 @@ a.blog-sidebar-title:hover {
 .rm-btn--danger:hover { background: #c53030; }
 .rm-btn--sm { padding: 4px 10px; font-size: 0.8rem; }
 /* Form card */
-.rm-form-card { background: var(--surface-hover, #f7fafb); border: 1px solid var(--border, #d8e0e3); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
-.rm-field { margin-bottom: 12px; }
-.rm-field-row { display: flex; gap: 10px; margin-bottom: 12px; }
+.rm-form-card { background: var(--surface-hover, #f7fafb); border: 1px solid var(--border, #d8e0e3); border-radius: 10px; padding: 16px; margin-bottom: 12px; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; }
+.rm-field { margin-bottom: 12px; min-width: 0; max-width: 100%; }
+.rm-field-row { display: flex; gap: 10px; margin-bottom: 12px; min-width: 0; }
 .rm-label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-muted, #5c6b73); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.03em; }
-.rm-input { width: 100%; max-width: 100%; padding: 8px 10px; border: 1px solid var(--border, #d8e0e3); border-radius: 8px; font: inherit; font-size: 0.875rem; background: var(--surface, #fff); box-sizing: border-box; }
+.rm-input { display: block; width: 100%; max-width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--border, #d8e0e3); border-radius: 8px; font: inherit; font-size: 0.875rem; background: var(--surface, #fff); box-sizing: border-box; }
 .rm-input--sm { width: 80px; max-width: 80px; }
-input[type="date"].rm-input { appearance: auto; -webkit-appearance: auto; }
+input[type="date"].rm-input {
+  appearance: auto;
+  -webkit-appearance: auto;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+input[type="date"].rm-input::-webkit-datetime-edit,
+input[type="date"].rm-input::-webkit-datetime-edit-fields-wrapper {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+input[type="date"].rm-input::-webkit-date-and-time-value {
+  text-align: left;
+  min-width: 0;
+}
+input[type="date"].rm-input::-webkit-calendar-picker-indicator {
+  margin-left: 4px;
+  flex-shrink: 0;
+}
 .rm-input:focus,.rm-select:focus,.rm-textarea:focus { outline: none; border-color: var(--accent, #20808d); box-shadow: 0 0 0 3px rgba(32,128,141,0.12); }
-.rm-select { width: 100%; padding: 8px 10px; border: 1px solid var(--border, #d8e0e3); border-radius: 8px; font: inherit; font-size: 0.875rem; background: var(--surface, #fff); }
-.rm-textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border, #d8e0e3); border-radius: 8px; font: inherit; font-size: 0.875rem; background: var(--surface, #fff); resize: vertical; box-sizing: border-box; }
+.rm-select { display: block; width: 100%; max-width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--border, #d8e0e3); border-radius: 8px; font: inherit; font-size: 0.875rem; background: var(--surface, #fff); box-sizing: border-box; }
+.rm-textarea { display: block; width: 100%; max-width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--border, #d8e0e3); border-radius: 8px; font: inherit; font-size: 0.875rem; background: var(--surface, #fff); resize: vertical; box-sizing: border-box; }
 .rm-radio-group { display: flex; flex-direction: column; gap: 8px; }
 .rm-radio { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; cursor: pointer; }
 .rm-radio input { accent-color: var(--accent, #20808d); }
-.rm-schedule-fields { display: flex; flex-direction: column; gap: 0; }
+.rm-schedule-fields { display: flex; flex-direction: column; gap: 0; min-width: 0; max-width: 100%; }
 .rm-form-actions { display: flex; gap: 10px; margin-top: 16px; }
 
 /* ── Secretary / shared agent panel utilities ── */
