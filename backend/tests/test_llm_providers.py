@@ -1,5 +1,6 @@
 """Фабрика LLM-провайдеров."""
 
+from app.core.config import Settings
 from app.services.deepseek import DeepSeekProvider
 from app.services.perplexity import PerplexityProvider
 from app.services.providers.factory import create_llm_provider, llm_model_label
@@ -26,6 +27,9 @@ def test_llm_model_label_yandex():
     llm = create_llm_provider("yandex_gpt", None, PromptStore(None, None))  # type: ignore[arg-type]
     uri = llm_model_label(llm, "lite")
     assert uri.startswith("gpt://") or "yandex" in uri.lower() or uri  # mock folder may be empty
+    assert Settings(yandex_folder_id="folder").yandex_model_uri("lite").endswith("/yandexgpt-5.1")
+    assert Settings(yandex_gpt_lite_model="yandexgpt-lite/latest").yandex_gpt_lite_model == "yandexgpt-5.1"
+    assert Settings(yandex_gpt_pro_model="yandexgpt/latest").yandex_gpt_pro_model == "yandexgpt-5.1"
 
 
 def test_llm_model_label_deepseek():

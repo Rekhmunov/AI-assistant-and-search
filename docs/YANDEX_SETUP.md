@@ -1,4 +1,4 @@
-# Подключение Yandex Search, YandexGPT Lite и Pro
+# Подключение Yandex Search и YandexGPT 5.1
 
 Glosix использует три сервиса Yandex Cloud:
 
@@ -55,16 +55,12 @@ YANDEX_FOLDER_ID=b1gxxxxxxxxxx
 YANDEX_API_KEY=AQVNxxxxxxxxxxxxxxxx
 
 # По умолчанию (можно не менять):
-YANDEX_GPT_LITE_MODEL=yandexgpt-lite/latest
-YANDEX_GPT_PRO_MODEL=yandexgpt/latest
+YANDEX_GPT_LITE_MODEL=yandexgpt-5.1
+YANDEX_GPT_PRO_MODEL=yandexgpt-5.1
 YANDEX_SEARCH_URL=https://searchapi.api.cloud.yandex.net/v2/web/search
 ```
 
-Для **YandexGPT 5.1 Pro (RC)** вместо стабильной Pro:
-
-```bash
-YANDEX_GPT_PRO_MODEL=yandexgpt/rc
-```
+Старые алиасы `yandexgpt-lite/latest` и `yandexgpt/latest` при старте переводятся в `yandexgpt-5.1`.
 
 ---
 
@@ -146,7 +142,7 @@ curl -s https://glosix.ru/api/health/yandex | jq '.stt_ok, .errors'
 | `gpt_lite HTTP 403` | Роль `ai.languageModels.user`, биллинг AI Studio |
 | `stt HTTP 403` / `stt_ok: false` | Роль `ai.speechkit-stt.user` (или scope `yc.ai.speechkitStt.execute`) для API-ключа |
 | Голос в MAX: «Сервис распознавания речи временно недоступен» | Проверьте `/api/health/yandex` → `stt_ok`; логи backend (`Yandex STT HTTP …`) |
-| `gpt_pro HTTP 404` | Смените `YANDEX_GPT_PRO_MODEL` на `yandexgpt/latest` или `yandexgpt/rc` |
+| `gpt_pro HTTP 404` | Смените `YANDEX_GPT_PRO_MODEL` на `yandexgpt-5.1` |
 | Mock-источники (habr, wikipedia) | Ключи пустые или не подхватились — проверьте `env_file: .env` в compose |
 | SSE `yandex_error` | Смотрите `docker compose ... logs backend` |
 

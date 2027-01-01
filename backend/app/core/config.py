@@ -57,8 +57,8 @@ class Settings(BaseSettings):
     entity_images_validate_timeout_sec: float = 4.0
     entity_images_total_timeout_sec: float = 8.0
     # Model URI suffixes: gpt://{folder_id}/{name}/{version}
-    yandex_gpt_lite_model: str = "yandexgpt-lite/latest"
-    yandex_gpt_pro_model: str = "yandexgpt/latest"
+    yandex_gpt_lite_model: str = "yandexgpt-5.1"
+    yandex_gpt_pro_model: str = "yandexgpt-5.1"
     yandex_alice_vlm_model: str = "aliceai-vlm/latest"
     # Fallback vision в API AI Studio (aliceai-vlm пока нет в каталоге; gemma принимает фото).
     yandex_vision_gemma_model: str = "gemma-3-27b-it"
@@ -114,6 +114,8 @@ class Settings(BaseSettings):
 
         self.perplexity_model_lite = normalize_effort(self.perplexity_model_lite, "fast")
         self.perplexity_model_pro = normalize_effort(self.perplexity_model_pro, "low")
+        self.yandex_gpt_lite_model = _current_yandex_model(self.yandex_gpt_lite_model)
+        self.yandex_gpt_pro_model = _current_yandex_model(self.yandex_gpt_pro_model)
         return self
 
     yookassa_shop_id: str = ""
@@ -203,6 +205,21 @@ class Settings(BaseSettings):
         folder = self.yandex_folder_id
         suffix = self.yandex_gpt_pro_model if model == "pro" else self.yandex_gpt_lite_model
         return f"gpt://{folder}/{suffix}"
+
+
+_LEGACY_YANDEX_MODELS = {
+    "yandexgpt-lite": "yandexgpt-5.1",
+    "yandexgpt-lite/latest": "yandexgpt-5.1",
+    "yandexgpt": "yandexgpt-5.1",
+    "yandexgpt/latest": "yandexgpt-5.1",
+    "yandexgpt/rc": "yandexgpt-5.1",
+    "yandexgpt/deprecated": "yandexgpt-5.1",
+}
+
+
+def _current_yandex_model(model: str) -> str:
+    key = (model or "").strip()
+    return _LEGACY_YANDEX_MODELS.get(key, key or "yandexgpt-5.1")
 
 
 @lru_cache

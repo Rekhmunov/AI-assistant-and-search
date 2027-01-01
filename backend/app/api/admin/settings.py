@@ -65,6 +65,12 @@ async def update_settings(
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Неизвестный LLM-провайдер")
         if key == "free_llm_provider" and str(value) not in VALID_FREE_LLM_IDS:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Неизвестный провайдер Free-плана")
+        if key == "free_llm_provider" and str(value) == "yandex_gpt":
+            if not env.yandex_configured:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="YANDEX_FOLDER_ID / YANDEX_API_KEY не загружены — Free-провайдер Yandex GPT недоступен.",
+                )
         if key == "free_llm_provider" and str(value) == "deepseek":
             if not env.deepseek_configured:
                 raise HTTPException(

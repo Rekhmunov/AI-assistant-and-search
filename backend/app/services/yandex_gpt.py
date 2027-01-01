@@ -94,7 +94,7 @@ def _format_history(history: list[tuple[str, str]], max_turns: int = 12) -> str:
 
 
 class YandexGPTProvider(PromptedLLMMixin, LLMProvider):
-    COMPLETION_URL = "https://llm.api.cloud.yandex.net/foundationModels/v1/completion"
+    COMPLETION_URL = "https://ai.api.cloud.yandex.net/foundationModels/v1/completion"
     prompt_namespace = "yandex_gpt"
 
     def __init__(self, settings: Settings | None = None, *, prompt_store: PromptStore | None = None):

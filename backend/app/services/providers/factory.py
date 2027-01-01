@@ -104,7 +104,7 @@ async def resolve_lite_llm(
     prompt_store: PromptStore | None = None,
 ) -> "ChatLLM":
     """
-    Возвращает lite-провайдер из настройки free_llm_provider (DeepSeek).
+    Возвращает lite-провайдер из настройки free_llm_provider.
     Используется для вспомогательных задач: routing, rewriting, fact extraction, follow-ups.
     Pro-провайдер зарезервирован только для финального ответа пользователю.
     """

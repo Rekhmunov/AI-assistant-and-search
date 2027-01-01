@@ -62,7 +62,7 @@ def list_search_providers(settings: Settings) -> list[ProviderInfo]:
 
 
 VALID_LLM_IDS = frozenset({"yandex_gpt", "deepseek", "perplexity"})
-VALID_FREE_LLM_IDS = frozenset({"deepseek"})
+VALID_FREE_LLM_IDS = frozenset({"deepseek", "yandex_gpt"})
 # Агентам нужен complete_text — Perplexity его не поддерживает
 VALID_AGENT_LLM_IDS = frozenset({"yandex_gpt", "deepseek"})
 VALID_SEARCH_IDS = frozenset({"yandex_search"})
@@ -95,10 +95,10 @@ def list_agent_llm_providers(settings: Settings) -> list[ProviderInfo]:
 
 
 def list_free_llm_providers(settings: Settings) -> list[ProviderInfo]:
-    """Провайдеры для Free-аккаунтов: только DeepSeek (lite в коде)."""
+    """Провайдеры для Free-аккаунтов: Yandex GPT и DeepSeek."""
     all_llm = {p.id: p for p in list_llm_providers(settings)}
     out: list[ProviderInfo] = []
-    for pid in ("deepseek",):
+    for pid in ("yandex_gpt", "deepseek"):
         p = all_llm.get(pid)
         if p:
             out.append(

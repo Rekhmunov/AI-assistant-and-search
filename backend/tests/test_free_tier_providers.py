@@ -14,13 +14,14 @@ def test_free_llm_provider_in_setting_keys():
     assert SETTING_KEYS["free_llm_provider"] is str
 
 
-def test_free_llm_default_deepseek():
+def test_free_llm_default_yandex():
     settings = Settings()
     assert default_for_key("free_llm_provider", settings) == DEFAULT_FREE_LLM_PROVIDER
+    assert DEFAULT_FREE_LLM_PROVIDER == "yandex_gpt"
 
 
 def test_valid_free_llm_ids():
-    assert VALID_FREE_LLM_IDS == frozenset({"deepseek"})
+    assert VALID_FREE_LLM_IDS == frozenset({"deepseek", "yandex_gpt"})
 
 
 class TestFreeLlmProviderResolve(unittest.IsolatedAsyncioTestCase):
@@ -34,8 +35,8 @@ class TestFreeLlmProviderResolve(unittest.IsolatedAsyncioTestCase):
 
         with patch(
             "app.services.providers.factory.get_setting",
-            new=AsyncMock(side_effect=lambda key, *_a, **_k: "perplexity" if key == "llm_provider" else "deepseek"),
+            new=AsyncMock(side_effect=lambda key, *_a, **_k: "perplexity" if key == "llm_provider" else "yandex_gpt"),
         ):
             self.assertEqual(await resolve_llm_provider_id_for_user(db, redis, pro_user), "perplexity")
-            self.assertEqual(await resolve_llm_provider_id_for_user(db, redis, free_user), "deepseek")
-            self.assertEqual(await resolve_free_llm_provider_id(db, redis), "deepseek")
+            self.assertEqual(await resolve_llm_provider_id_for_user(db, redis, free_user), "yandex_gpt")
+            self.assertEqual(await resolve_free_llm_provider_id(db, redis), "yandex_gpt")

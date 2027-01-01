@@ -78,7 +78,7 @@ export function SettingsPage() {
   }, []);
 
   const llmProvider = String(settings.llm_provider ?? "yandex_gpt");
-  const freeLlmProvider = String(settings.free_llm_provider ?? "deepseek");
+  const freeLlmProvider = String(settings.free_llm_provider ?? "yandex_gpt");
   const agentLlmProvider = String(settings.agent_llm_provider ?? "");
 
   useEffect(() => {
@@ -218,7 +218,7 @@ export function SettingsPage() {
                   onChange={(e) => setSettings({ ...settings, free_llm_provider: e.target.value })}
                   disabled={!can("settings:write")}
                 >
-                  {(freeLlmProviders.length ? freeLlmProviders : llmProviders.filter((p) => p.id === "deepseek")).map((p) => (
+                  {(freeLlmProviders.length ? freeLlmProviders : llmProviders.filter((p) => p.id === "yandex_gpt" || p.id === "deepseek")).map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.label}
                       {!p.configured ? " (не настроен)" : ""}
