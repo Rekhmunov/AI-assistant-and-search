@@ -13,7 +13,6 @@ from app.models import (  # noqa: F401
     admin_user,
     agent,
     app_setting,
-    bot_known_chat,
     broadcast,
     message,
     subscription,

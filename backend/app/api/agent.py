@@ -1468,7 +1468,7 @@ async def _check_group_reminder_ownership(
     if bot_admin is not True:
         raise HTTPException(
             status_code=403,
-            detail="Бот не является администратором этой группы. Сделайте бота администратором и выберите группу снова.",
+            detail="Бот не является администратором этой группы. Сделайте бота администратором и попробуйте снова.",
         )
     is_admin = await check_user_is_group_admin(bot, max_chat_id, int(user.max_user_id))
     if is_admin is not True:
@@ -1522,34 +1522,6 @@ async def list_reminders(
     require_agent_eligible(user)
     hub_agent, sub_agents = await _get_hub_and_reminder_agents(db, thread_id, user)
     return {"reminders": [_agent_to_reminder_out(a) for a in sub_agents]}
-
-
-@router.get("/threads/{thread_id}/reminder-groups")
-async def list_reminder_groups_endpoint(
-    thread_id: UUID,
-    db: Annotated[AsyncSession, Depends(get_db)],
-    user: Annotated[User, Depends(get_current_user)],
-):
-    """Группы, где бот и пользователь сейчас администраторы."""
-    from app.services.agent.access import require_agent_eligible
-    from app.services.agent.reminder_groups import list_reminder_groups
-    from app.services.bot import MaxBotService
-
-    require_agent_eligible(user)
-    await _get_hub_and_reminder_agents(db, thread_id, user)
-    if not user.max_user_id:
-        return {
-            "groups": [],
-            "hint": "Привяжите аккаунт MAX в профиле, чтобы выбрать группу.",
-        }
-    groups = await list_reminder_groups(db, user, MaxBotService())
-    hint = ""
-    if not groups:
-        hint = (
-            "Нет групп, где бот сейчас администратор. "
-            "Добавьте бота в группу, сделайте его администратором и обновите список."
-        )
-    return {"groups": groups, "hint": hint}
 
 
 @router.post("/threads/{thread_id}/reminders")
@@ -1703,13 +1675,13 @@ async def update_reminder(
         new_chat_id = _parse_max_chat_id(body["max_chat_id"])
         if delivery_mode == "group":
             if not new_chat_id:
-                raise HTTPException(status_code=422, detail="Выберите группу для группового напоминания.")
+                raise HTTPException(status_code=422, detail="Укажите ID группы для группового напоминания.")
             bot = MaxBotService()
             await _check_group_reminder_ownership(bot, user, new_chat_id)
         sub_agent.max_chat_id = new_chat_id
     elif delivery_mode == "group":
         if not sub_agent.max_chat_id:
-            raise HTTPException(status_code=422, detail="Выберите группу для группового напоминания.")
+            raise HTTPException(status_code=422, detail="Укажите ID группы для группового напоминания.")
         bot = MaxBotService()
         await _check_group_reminder_ownership(bot, user, int(sub_agent.max_chat_id))
 

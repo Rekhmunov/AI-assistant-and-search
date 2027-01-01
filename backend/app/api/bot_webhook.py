@@ -218,8 +218,6 @@ async def max_webhook(
     if is_bot_added(payload) and max_user_id is not None:
         chat_id = parse_chat_id(payload)
         if chat_id is not None:
-            from app.services.agent.reminder_groups import remember_bot_chat
-            await remember_bot_chat(db, chat_id)
             await register_group_chat_for_user(db, max_user_id=max_user_id, chat_id=chat_id)
             await db.commit()
         return {"ok": True}
@@ -227,8 +225,6 @@ async def max_webhook(
     if is_bot_removed(payload):
         chat_id = parse_chat_id(payload)
         if chat_id is not None:
-            from app.services.agent.reminder_groups import forget_bot_chat
-            await forget_bot_chat(db, chat_id)
             await handle_bot_removed_from_chat(db, chat_id=chat_id)
             await db.commit()
         return {"ok": True}
@@ -287,9 +283,6 @@ async def max_webhook(
             return {"ok": True}
 
         if chat_id is not None:
-            from app.services.agent.reminder_groups import remember_bot_chat
-            await remember_bot_chat(db, chat_id)
-            await db.commit()
             background_tasks.add_task(
                 process_group_message_background,
                 chat_id=chat_id,
