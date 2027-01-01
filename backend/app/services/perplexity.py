@@ -496,12 +496,9 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
             text = query or "Опиши изображение."
         parts: list[dict[str, str]] = [{"type": "input_text", "text": text}]
         for image in vision_images[:8]:
-            mime = (image.media_type or "image/jpeg").split(";")[0].strip() or "image/jpeg"
-            raw = (image.data_base64 or "").strip()
-            if not raw:
-                continue
-            image_url = raw if raw.startswith("data:") else f"data:{mime};base64,{raw}"
-            parts.append({"type": "input_image", "image_url": image_url})
+            image_url = _perplexity_image_data_url(image)
+            if image_url:
+                parts.append({"type": "input_image", "image_url": image_url})
         items[-1] = {"type": "message", "role": "user", "content": parts}
         return items
 
@@ -658,6 +655,45 @@ def _stream_error_message(event: dict[str, Any]) -> str:
     err = event.get("error") if isinstance(event.get("error"), dict) else event
     message = str(err.get("message") or err.get("code") or "ошибка потока")
     return f"Perplexity недоступен: {message[:300]}"
+
+
+_PERPLEXITY_IMAGE_MIMES = {
+    b"\xff\xd8\xff": "image/jpeg",
+    b"\x89PNG": "image/png",
+    b"GIF8": "image/gif",
+}
+
+
+def _perplexity_image_data_url(image: VisionImage) -> str:
+    """Perplexity принимает JPEG, PNG, WEBP и GIF. HEIC и чужой MIME переводим в JPEG."""
+    import base64
+
+    raw_b64 = (image.data_base64 or "").strip()
+    if raw_b64.startswith("data:") and "," in raw_b64:
+        raw_b64 = raw_b64.split(",", 1)[1]
+    if not raw_b64:
+        return ""
+    try:
+        data = base64.standard_b64decode(raw_b64)
+    except Exception:
+        return ""
+    mime = ""
+    for magic, detected in _PERPLEXITY_IMAGE_MIMES.items():
+        if data.startswith(magic):
+            mime = detected
+            break
+    if not mime and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        mime = "image/webp"
+    if not mime:
+        from app.services.attachment_bundle import convert_image_to_jpeg
+
+        converted = convert_image_to_jpeg(data)
+        if converted == data:
+            return ""
+        data = converted
+        mime = "image/jpeg"
+    encoded = base64.standard_b64encode(data).decode("ascii")
+    return f"data:{mime};base64,{encoded}"
 
 
 def _merge_search_results(target: list[dict[str, Any]], results: Any) -> None:

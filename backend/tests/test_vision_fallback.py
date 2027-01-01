@@ -19,17 +19,44 @@ def test_vision_chain_only_for_perplexity():
     assert build_vision_fallback_chain("") == ()
 
 
-def test_perplexity_vision_input_attaches_image():
+def test_perplexity_vision_relabels_jpeg_saved_as_heic():
+    import base64
+    from io import BytesIO
+
+    from PIL import Image
+
+    buf = BytesIO()
+    Image.new("RGB", (8, 8), "red").save(buf, format="JPEG")
+    encoded = base64.standard_b64encode(buf.getvalue()).decode("ascii")
     llm = PerplexityProvider(Settings(perplexity_api_key="k"))
     items = llm._vision_input(
         "что на фото?",
-        [VisionImage(filename="a.jpg", media_type="image/jpeg", data_base64="abc")],
+        [VisionImage(filename="a.heic", media_type="image/heic", data_base64=encoded)],
+        [],
+    )
+    image_url = items[-1]["content"][1]["image_url"]
+    assert image_url.startswith("data:image/jpeg;base64,")
+
+
+def test_perplexity_vision_input_attaches_image():
+    import base64
+    from io import BytesIO
+
+    from PIL import Image
+
+    buf = BytesIO()
+    Image.new("RGB", (8, 8), "blue").save(buf, format="JPEG")
+    encoded = base64.standard_b64encode(buf.getvalue()).decode("ascii")
+    llm = PerplexityProvider(Settings(perplexity_api_key="k"))
+    items = llm._vision_input(
+        "что на фото?",
+        [VisionImage(filename="a.jpg", media_type="image/jpeg", data_base64=encoded)],
         [],
     )
     content = items[-1]["content"]
     assert content[0]["type"] == "input_text"
     assert "что на фото?" in content[0]["text"]
-    assert content[1] == {"type": "input_image", "image_url": "data:image/jpeg;base64,abc"}
+    assert content[1]["image_url"].startswith("data:image/jpeg;base64,")
     payload = llm._direct_payload(
         model="pro",
         instructions="sys",
