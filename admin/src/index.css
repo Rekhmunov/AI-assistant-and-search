@@ -272,6 +272,16 @@ a:hover {
   max-width: 100%;
 }
 
+.settings-prompt-provider {
+  margin-bottom: 28px;
+}
+
+.settings-prompt-provider-title {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
 .settings-prompt-group {
   margin-bottom: 20px;
 }

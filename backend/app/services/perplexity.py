@@ -18,6 +18,10 @@ from app.services.llm_provider import LLMProvider, SearchSource
 from app.services.perplexity_effort import normalize_effort
 from app.services.perplexity_sources import map_perplexity_sources
 from app.services.prompts.defaults import ANSWER_DIRECT, ANSWER_META, FOLLOW_UPS_SYSTEM
+from app.services.prompts.perplexity_defaults import (
+    PERPLEXITY_ANSWER_SEARCH,
+    PERPLEXITY_VISION_SEARCH,
+)
 from app.services.prompts.store import PromptStore
 from app.services.search_query import is_meta_assistant_query
 from app.services.yandex_errors import YandexServiceError
@@ -35,34 +39,7 @@ PERPLEXITY_PROVIDER_ID = "perplexity"
 _DIRECT_MODEL = "openai/gpt-6-luna"
 _MAX_SEARCH_SOURCES = 15
 
-_CITATION_RULES = (
-    "Цитируй источники нумерованными метками [1], [2] сразу после утверждения. "
-    "Не используй метки вида [web:1] и не добавляй отдельный список литературы."
-)
-
-_SYSTEM_SEARCH = (
-    "Ты — Glosix: умный ассистент с доступом к актуальному веб-поиску. "
-    "Язык ответа: русский. Отвечай по сути, структурированно. "
-    "Сохраняй ссылки на источники [1], [2] в тексте, если они есть в выдаче API.\n\n"
-    "Возможности сервиса Glosix (отвечай точно по этому списку, не придумывай лишнего):\n"
-    "- Поиск в интернете и ответы на любые вопросы\n"
-    "- Генерация изображений по описанию (тариф Pro)\n"
-    "- Редактирование и объединение изображений (тариф Pro)\n"
-    "- Анализ прикреплённых фото через Vision (тариф Pro)\n"
-    "- Работа с PDF: сжатие, конвертация в JPG, разбивка на страницы\n"
-    "- Работа с изображениями: сжатие, конвертация в PDF\n"
-    "- Генерация документов: договоры, заявления, инструкции\n"
-    "- Агенты в MAX-мессенджере: постинг, напоминания, учёт затрат\n"
-    "Когда пользователь спрашивает о возможностях — отвечай ТОЛЬКО по этому списку.\n\n"
-    "Агенты сервиса (создаются на странице https://glosix.ru/agents):\n"
-    "1. Агент напоминаний — отправляет напоминания в личку или группу по расписанию (раз в день, неделю, в конкретное время). Создать: https://glosix.ru/agents\n"
-    "2. Агент постинга — автоматически генерирует и публикует посты в MAX-канал по расписанию. Создать: https://glosix.ru/agents\n"
-    "3. Агент учёта затрат (секретарь) — записывает расходы из группового чата, формирует Excel-отчёты. Создать: https://glosix.ru/agents\n"
-    "4. Личный ассистент — умный DM-помощник в MAX, отвечает на вопросы, ищет информацию. Создать: https://glosix.ru/agents\n"
-    "Когда пользователь спрашивает 'можешь сделать напоминание', 'как настроить постинг', 'умеешь вести учёт' — "
-    "объясни что это делается через соответствующего агента и дай ссылку https://glosix.ru/agents для создания.\n\n"
-    + _CITATION_RULES
-)
+_SYSTEM_SEARCH = PERPLEXITY_ANSWER_SEARCH
 
 _WEB_CITE_RE = re.compile(r"\[(?:web|source):(\d+)\]", re.IGNORECASE)
 
@@ -259,11 +236,19 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
         )
         return agent_input_messages(messages)
 
-    def _search_payload(self, query: str, history: list[tuple[str, str]], *, model: AnswerModel, prior_sources_block: str) -> dict[str, Any]:
+    def _search_payload(
+        self,
+        query: str,
+        history: list[tuple[str, str]],
+        *,
+        model: AnswerModel,
+        prior_sources_block: str,
+        search_prompt: str | None = None,
+    ) -> dict[str, Any]:
         # instructions у effort заменяет его системный промпт, включая требование вызвать web_search.
         # Правила Glosix кладём в реплику пользователя и оставляем промпт уровня effort.
         items = self._conversation(query, history, prior_sources_block=prior_sources_block)
-        prefix = _SYSTEM_SEARCH
+        prefix = (search_prompt or "").strip() or _SYSTEM_SEARCH
         if model == "pro":
             prefix += (
                 "\nЕсли вопрос про человека, место, предмет или событие, "
@@ -335,8 +320,13 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
             return
 
         effort = self._model_name(model)
+        search_prompt = await self.get_prompt("answer_search", _SYSTEM_SEARCH)
         payload = self._search_payload(
-            query, history, model=model, prior_sources_block=prior_sources_block
+            query,
+            history,
+            model=model,
+            prior_sources_block=prior_sources_block,
+            search_prompt=search_prompt,
         )
         timeout = 180.0 if model == "pro" else 120.0
 
@@ -514,11 +504,7 @@ class PerplexityProvider(PromptedLLMMixin, LLMProvider):
             return "Mock: на фото объект для поиска."
         payload = self._direct_payload(
             model="lite",
-            instructions=(
-                "Ты помощник Glosix. По фото подготовь данные для веб-поиска. "
-                "Кратко, по-русски: что на изображении и что имеет смысл искать. "
-                "Не выдумывай то, чего не видно."
-            ),
+            instructions=await self.get_prompt("vision_search", PERPLEXITY_VISION_SEARCH),
             input_items=self._vision_input(
                 query, vision_images, history, prior_sources_block=prior_sources_block
             ),

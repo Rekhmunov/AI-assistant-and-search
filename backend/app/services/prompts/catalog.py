@@ -162,6 +162,61 @@ _GIGACHAT_PROMPTS: tuple[PromptDefinition, ...] = tuple(
 
 PROMPT_CATALOG = PROMPT_CATALOG + _GIGACHAT_PROMPTS
 
+_PERPLEXITY_PROMPTS: tuple[PromptDefinition, ...] = (
+    PromptDefinition(
+        id="perplexity_answer_search",
+        label="Ответ с поиском",
+        group="Ответ пользователю",
+        provider="perplexity",
+        description="Правила Glosix для ответа Perplexity с веб-поиском. Текст добавляется к сообщению пользователя.",
+        rows=14,
+    ),
+    PromptDefinition(
+        id="perplexity_answer_direct",
+        label="Ответ без поиска (system)",
+        group="Ответ пользователю",
+        provider="perplexity",
+        rows=8,
+    ),
+    PromptDefinition(
+        id="perplexity_answer_meta",
+        label="Ответ «кто ты / что умеешь» (system)",
+        group="Ответ пользователю",
+        provider="perplexity",
+        rows=6,
+    ),
+    PromptDefinition(
+        id="perplexity_answer_document",
+        label="Ответ с документом (system)",
+        group="Ответ пользователю",
+        provider="perplexity",
+        rows=8,
+    ),
+    PromptDefinition(
+        id="perplexity_answer_vision",
+        label="Ответ по фото (system)",
+        group="Ответ пользователю",
+        provider="perplexity",
+        rows=8,
+    ),
+    PromptDefinition(
+        id="perplexity_vision_search",
+        label="Описание фото перед поиском (system)",
+        group="Пайплайн поиска",
+        provider="perplexity",
+        rows=4,
+    ),
+    PromptDefinition(
+        id="perplexity_follow_ups_system",
+        label="Подсказки «продолжить тему» (system)",
+        group="Прочее",
+        provider="perplexity",
+        rows=5,
+    ),
+)
+
+PROMPT_CATALOG = PROMPT_CATALOG + _PERPLEXITY_PROMPTS
+
 _by_provider: dict[str, list[PromptDefinition]] = {}
 for _p in PROMPT_CATALOG:
     _by_provider.setdefault(_p.provider, []).append(_p)

@@ -75,6 +75,14 @@ def test_agent_url_is_not_sonar():
     assert "instructions" not in lite
     assert "tools" not in lite
     assert "что такое НДС" in lite["input"][-1]["content"]
+    custom = llm._search_payload(
+        "что такое НДС",
+        [],
+        model="lite",
+        prior_sources_block="",
+        search_prompt="Свой промпт поиска",
+    )
+    assert custom["input"][-1]["content"].startswith("Свой промпт поиска")
 
 
 def test_direct_payload_disables_tools():

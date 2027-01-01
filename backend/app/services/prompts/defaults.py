@@ -124,6 +124,23 @@ for _key, _val in _YANDEX_PROMPT_DEFAULTS.items():
 for _answer_overrides in PROVIDER_ANSWER_PROMPTS.values():
     PROMPT_DEFAULTS.update(_answer_overrides)
 
+from app.services.prompts.perplexity_defaults import (
+    PERPLEXITY_ANSWER_SEARCH,
+    PERPLEXITY_VISION_SEARCH,
+)
+
+PROMPT_DEFAULTS.update(
+    {
+        "perplexity_answer_search": PERPLEXITY_ANSWER_SEARCH,
+        "perplexity_answer_direct": ANSWER_DIRECT,
+        "perplexity_answer_meta": ANSWER_META,
+        "perplexity_answer_document": ANSWER_DIRECT,
+        "perplexity_answer_vision": ANSWER_DIRECT,
+        "perplexity_vision_search": PERPLEXITY_VISION_SEARCH,
+        "perplexity_follow_ups_system": FOLLOW_UPS_SYSTEM,
+    }
+)
+
 DEFAULT_LLM_PROVIDER = "yandex_gpt"
 DEFAULT_FREE_LLM_PROVIDER = "deepseek"
 DEFAULT_SEARCH_PROVIDER = "yandex_search"

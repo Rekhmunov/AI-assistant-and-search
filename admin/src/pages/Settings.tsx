@@ -81,26 +81,35 @@ export function SettingsPage() {
   const freeLlmProvider = String(settings.free_llm_provider ?? "deepseek");
   const agentLlmProvider = String(settings.agent_llm_provider ?? "");
 
-  useEffect(() => {
-    setPromptsOpen(false);
-  }, [llmProvider]);
   const searchProvider = String(settings.search_provider ?? "yandex_search");
   const visionProvider = String(settings.vision_provider ?? "alice_vlm");
   const imageGenProvider = String(settings.image_gen_provider ?? "");
 
+  const promptProviderOrder = ["deepseek", "yandex_gpt", "perplexity"] as const;
+  const promptProviderLabels: Record<string, string> = {
+    deepseek: "DeepSeek — Free и lite",
+    yandex_gpt: "Yandex GPT — Pro",
+    perplexity: "Perplexity — Pro",
+  };
+
   const visiblePrompts = useMemo(
-    () => prompts.filter((p) => p.provider === llmProvider),
-    [prompts, llmProvider],
+    () => prompts.filter((p) => promptProviderOrder.includes(p.provider as (typeof promptProviderOrder)[number])),
+    [prompts],
   );
 
-  const promptsByGroup = useMemo(() => {
-    const map = new Map<string, PromptField[]>();
-    for (const p of visiblePrompts) {
-      const list = map.get(p.group) ?? [];
-      list.push(p);
-      map.set(p.group, list);
-    }
-    return map;
+  const promptsByProvider = useMemo(() => {
+    return promptProviderOrder
+      .map((provider) => {
+        const items = visiblePrompts.filter((p) => p.provider === provider);
+        const groups = new Map<string, PromptField[]>();
+        for (const p of items) {
+          const list = groups.get(p.group) ?? [];
+          list.push(p);
+          groups.set(p.group, list);
+        }
+        return { provider, groups };
+      })
+      .filter((section) => section.groups.size > 0);
   }, [visiblePrompts]);
 
   const setPromptValue = (settingKey: string, value: string) => {
@@ -309,38 +318,45 @@ export function SettingsPage() {
               aria-controls="settings-prompts-panel"
             >
               <span className="settings-section-toggle-label">
-                Промпты: {llmProviders.find((p) => p.id === llmProvider)?.label}
+                Промпты
               </span>
               <ChevronIcon expanded={promptsOpen} />
             </button>
             {promptsOpen && (
               <div id="settings-prompts-panel" className="settings-section-panel">
-                {[...promptsByGroup.entries()].map(([group, items]) => (
-                  <div key={group} className="settings-prompt-group">
-                    <h3 className="settings-prompt-group-title">{group}</h3>
-                    {items.map((p) => (
-                      <label key={p.id} className="settings-prompt-label">
-                        <span className="settings-prompt-head">
-                          <span>{p.label}</span>
-                          {can("settings:write") && (
-                            <button
-                              type="button"
-                              className="btn-link"
-                              onClick={() => resetPrompt(p)}
-                            >
-                              Сбросить к умолчанию
-                            </button>
-                          )}
-                        </span>
-                        {p.description && <span className="hint-inline">{p.description}</span>}
-                        <textarea
-                          rows={p.rows}
-                          value={String(settings[p.setting_key] ?? p.value)}
-                          onChange={(e) => setPromptValue(p.setting_key, e.target.value)}
-                          disabled={!can("settings:write")}
-                          spellCheck={false}
-                        />
-                      </label>
+                {promptsByProvider.map((section) => (
+                  <div key={section.provider} className="settings-prompt-provider">
+                    <h2 className="settings-prompt-provider-title">
+                      {promptProviderLabels[section.provider] ?? section.provider}
+                    </h2>
+                    {[...section.groups.entries()].map(([group, items]) => (
+                      <div key={`${section.provider}-${group}`} className="settings-prompt-group">
+                        <h3 className="settings-prompt-group-title">{group}</h3>
+                        {items.map((p) => (
+                          <label key={p.id} className="settings-prompt-label">
+                            <span className="settings-prompt-head">
+                              <span>{p.label}</span>
+                              {can("settings:write") && (
+                                <button
+                                  type="button"
+                                  className="btn-link"
+                                  onClick={() => resetPrompt(p)}
+                                >
+                                  Сбросить к умолчанию
+                                </button>
+                              )}
+                            </span>
+                            {p.description && <span className="hint-inline">{p.description}</span>}
+                            <textarea
+                              rows={p.rows}
+                              value={String(settings[p.setting_key] ?? p.value)}
+                              onChange={(e) => setPromptValue(p.setting_key, e.target.value)}
+                              disabled={!can("settings:write")}
+                              spellCheck={false}
+                            />
+                          </label>
+                        ))}
+                      </div>
                     ))}
                   </div>
                 ))}
