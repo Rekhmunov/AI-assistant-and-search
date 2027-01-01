@@ -59,10 +59,6 @@ async def handle_group_interactive(
 
         # ── Агент «Постинг»: обработка ожидания ввода правки ─────────────────
         if _cfg.get("template") == "poster":
-            _draft = _cfg.get("poster_pending_draft") or {}
-            if _draft.get("awaiting_edit"):
-                await bot.send_message(chat_id, "Агент постинга больше недоступен.")
-                return True
             continue
 
         if _cfg.get("template") == "secretary":

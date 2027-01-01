@@ -244,8 +244,8 @@ async def handle_dm_message(
         _draft = _cfg.get("poster_pending_draft")
         if not _draft:
             continue
-        await bot.send_message(max_user_id, "Агент постинга больше недоступен.")
-        return True
+        # Агент снят: не перехватываем личку, иначе ассистент перестаёт отвечать.
+        continue
 
         # Case A: awaiting text edit
         if _draft.get("awaiting_edit") and text:

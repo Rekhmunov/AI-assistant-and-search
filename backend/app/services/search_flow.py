@@ -257,22 +257,6 @@ class SearchFlowService:
         fact_pipeline = FactPipeline(search, llm_lite)
         user_text_preview = normalize_user_query(query)
 
-        # Агент сканера снят: старые треды больше не сканируют документы.
-        if thread_id:
-            from sqlalchemy import select as _select
-            from app.models.agent import AgentInstance as _AI
-            _agent_res = await db.execute(
-                _select(_AI).where(_AI.thread_id == thread_id)
-            )
-            _scanner_agent = _agent_res.scalar_one_or_none()
-            if _scanner_agent and (_scanner_agent.config or {}).get("template") == "scanner":
-                from app.services.sse import sse_event
-                yield sse_event("error", {
-                    "code": "scanner_removed",
-                    "message": "Агент сканера документов больше недоступен.",
-                })
-                return
-
         early_prior: list[Message] = []
         if thread_id:
             # Проверяем владение тредом ПРЕЖДЕ чем загружать сообщения.
@@ -287,6 +271,23 @@ class SearchFlowService:
             )
             if owned_thread_check.scalar_one_or_none() is None:
                 yield sse_event("error", {"code": "not_found", "message": "Тред не найден"})
+                return
+
+            # Агент сканера снят: старые треды больше не сканируют документы.
+            from sqlalchemy import select as _select
+            from app.models.agent import AgentInstance as _AI
+            _agent_res = await db.execute(
+                _select(_AI).where(
+                    _AI.thread_id == thread_id,
+                    _AI.user_id == user.id,
+                )
+            )
+            _scanner_agent = _agent_res.scalar_one_or_none()
+            if _scanner_agent and (_scanner_agent.config or {}).get("template") == "scanner":
+                yield sse_event("error", {
+                    "code": "scanner_removed",
+                    "message": "Агент сканера документов больше недоступен.",
+                })
                 return
             msgs_result = await db.execute(
                 select(Message)
@@ -377,7 +378,6 @@ class SearchFlowService:
             return
 
         if flow.flow == "scan_document":
-            from app.services.sse import sse_event
             yield sse_event("error", {
                 "code": "scanner_removed",
                 "message": "Агент сканера документов больше недоступен.",
