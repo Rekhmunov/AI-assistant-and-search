@@ -424,13 +424,13 @@ export function SettingsPage() {
                   disabled={!can("settings:write")} />
               </label>
               <label>
-                Макс. ZIP при экспорте (конвертация PDF) Free (МБ)
+                Макс. ZIP при экспорте Free (МБ)
                 <input type="number" min={1} max={500} value={String(settings.max_zip_mb_free ?? "")}
                   onChange={(e) => setSettings({ ...settings, max_zip_mb_free: e.target.value })}
                   disabled={!can("settings:write")} />
               </label>
               <label>
-                Макс. ZIP при экспорте (конвертация PDF) Pro (МБ)
+                Макс. ZIP при экспорте Pro (МБ)
                 <input type="number" min={1} max={2000} value={String(settings.max_zip_mb_pro ?? "")}
                   onChange={(e) => setSettings({ ...settings, max_zip_mb_pro: e.target.value })}
                   disabled={!can("settings:write")} />

@@ -49,3 +49,11 @@ def test_normalize_keeps_search_rag_without_search():
     )
     assert out.flow == "search_rag"
     assert out.needs_search is False
+
+
+def test_removed_file_ops_become_chat():
+    raw = '{"flow": "compress_pdf", "needs_search": true, "reason": "compress"}'
+    d = _parse_flow_response(raw)
+    assert d is not None
+    assert d.flow == "chat"
+    assert d.needs_search is False

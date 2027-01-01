@@ -471,13 +471,12 @@ async def upload_file(
             detail="Не удалось прочитать файл",
         ) from None
 
-    # PDF сохраняем на диск чтобы позволить сжатие/конвертацию через Ghostscript/PyMuPDF
+    # PDF сохраняем на диск, чтобы потом разобрать содержимое
     doc_storage_key: str | None = None
     if ext == "pdf":
         doc_storage_key = save_upload_bytes(user.id, file_id, data, ext)
 
-    # Для PDF без текстового слоя (сканированный документ) разрешаем загрузку
-    # чтобы пользователь мог сжать или конвертировать файл
+    # Для PDF без текстового слоя разрешаем загрузку: дальше страницы можно разобрать как изображения
     if not text.strip():
         if ext != "pdf":
             raise HTTPException(

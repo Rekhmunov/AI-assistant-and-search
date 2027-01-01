@@ -855,7 +855,7 @@ export function SearchComposer({
         open={multiFileProModalOpen}
         onClose={() => setMultiFileProModalOpen(false)}
         title="Ограничение бесплатного тарифа"
-        description="На вашем тарифе доступна загрузка и сжатие/конвертация одного файла за раз."
+        description="На вашем тарифе доступна загрузка одного файла за раз."
       />
     </div>
   );

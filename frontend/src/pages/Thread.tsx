@@ -845,7 +845,7 @@ export function Thread() {
           if (code === "zip_size_limit") {
             setProUpgradeModal({
               title: "Увеличенный лимит экспорта доступен на Pro",
-              description: msg || "Для конвертации файлов большего размера перейдите на Pro.",
+              description: msg || "Для архива большего размера перейдите на Pro.",
             });
           }
           const threadMissing =

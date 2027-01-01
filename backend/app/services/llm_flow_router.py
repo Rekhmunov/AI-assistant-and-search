@@ -25,11 +25,6 @@ ServiceFlow = Literal[
     "image_edit",
     "image_compose",
     "export_chat_document",
-    "compress_pdf",
-    "convert_pdf",
-    "compress_image",
-    "image_to_pdf",
-    "split_pdf",
     "create_reminder",
     "scan_document",
 ]
@@ -45,7 +40,7 @@ _PERPLEXITY_ROUTER_SYSTEM = """Ты маршрутизатор запросов.
 
 Верни ТОЛЬКО JSON без markdown:
 {
-  "flow": "perplexity" | "chat" | "image_generate" | "image_edit" | "image_compose" | "export_chat_document" | "compress_pdf" | "convert_pdf" | "compress_image" | "image_to_pdf" | "split_pdf" | "create_reminder",
+  "flow": "perplexity" | "chat" | "image_generate" | "image_edit" | "image_compose" | "export_chat_document" | "create_reminder",
   "reason": "кратко по-русски"
 }
 
@@ -54,14 +49,12 @@ _PERPLEXITY_ROUTER_SYSTEM = """Ты маршрутизатор запросов.
 - chat — ТОЛЬКО вопросы о возможностях ЭТОГО сервиса (Glosix):
     • «умеешь ли ты X», «можешь ли ты X», «ты умеешь Y»
     • «что ты умеешь», «какие у тебя возможности», «что поддерживаешь»
-    • «можешь сжать PDF», «умеешь конвертировать», «можешь нарисовать» — без прикреплённого файла
-    НЕ путать с реальными задачами — если пользователь прикрепил файл и просит сжать → compress_pdf.
+    • «можешь нарисовать» — без прикреплённого файла
+    НЕ путать с реальными задачами.
 - image_generate — нарисовать/сгенерировать новое изображение. Маркеры: «нарисуй», «сгенерируй картинку».
 - image_edit — изменить уже существующее в треде изображение.
 - image_compose — объединить 2+ прикреплённых изображения.
 - export_chat_document — оформить написанный в треде текст как документ.
-- compress_pdf / convert_pdf / split_pdf — ТОЛЬКО когда прикреплён файл И есть явная команда.
-- compress_image / image_to_pdf — ТОЛЬКО когда прикреплён файл И есть явная команда.
 - create_reminder — пользователь просит создать напоминание для себя с конкретным временем/интервалом.
   Маркеры: «напомни мне», «поставь напоминание», «напомни завтра/через час/в 15:00».
   НЕ использовать для вопросов о возможностях (→ chat).
@@ -98,6 +91,15 @@ def _parse_flow_response(raw: str) -> LlmFlowDecision | None:
     # legacy: document_file → chat
     if flow == "document_file":
         flow = "chat"
+    removed_file_op = flow in {
+        "compress_pdf",
+        "convert_pdf",
+        "compress_image",
+        "image_to_pdf",
+        "split_pdf",
+    }
+    if removed_file_op:
+        flow = "chat"
     if flow not in (
         "search_rag",
         "chat",
@@ -105,15 +107,10 @@ def _parse_flow_response(raw: str) -> LlmFlowDecision | None:
         "image_edit",
         "image_compose",
         "export_chat_document",
-        "compress_pdf",
-        "convert_pdf",
-        "compress_image",
-        "image_to_pdf",
-        "split_pdf",
         "create_reminder",
     ):
         return None
-    needs_search = bool(data.get("needs_search"))
+    needs_search = False if removed_file_op else bool(data.get("needs_search"))
     model = str(data.get("answer_model") or "lite").strip()
     if model not in ("lite", "pro"):
         model = "lite"
@@ -269,8 +266,7 @@ async def resolve_service_flow_perplexity_pro(
         if flow_val == "perplexity" or flow_val not in (
             "chat", "image_generate", "image_edit", "image_compose",
             "export_chat_document",
-            "compress_pdf", "convert_pdf", "compress_image",
-            "image_to_pdf", "split_pdf", "create_reminder",
+            "create_reminder",
         ):
             return LlmFlowDecision(
                 flow="search_rag", needs_search=True, answer_model="pro", reason=reason,

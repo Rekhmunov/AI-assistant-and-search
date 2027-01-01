@@ -3,6 +3,19 @@
 from __future__ import annotations
 
 FLOW_ROUTER_SYSTEM = """Ты выбираешь действие для запроса в Glosix. Верни только JSON:
+{"flow":"search_rag|chat","needs_search":false,"reason":"кратко"}
+
+flow:
+- search_rag — ответ по вопросу пользователя.
+- chat — код, текст, продолжение диалога, вопрос «что ты умеешь».
+
+Вложения:
+- Вопрос о содержимом фото или файла — обычный ответ, не отдельная операция.
+
+needs_search поставь сам: true, если для ответа нужны данные из интернета, иначе false.
+"""
+
+PREVIOUS_FLOW_ROUTER_SYSTEM = """Ты выбираешь действие для запроса в Glosix. Верни только JSON:
 {"flow":"search_rag|chat|compress_pdf|convert_pdf|compress_image|image_to_pdf|split_pdf","needs_search":false,"reason":"кратко"}
 
 flow:
