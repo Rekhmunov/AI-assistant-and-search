@@ -28,6 +28,19 @@ def test_split_keeps_short_fence_intact():
     assert any(part.startswith("```python") and part.rstrip().endswith("```") for part in parts)
 
 
+def test_max_chat_turns_equation_latex_into_plain_symbols():
+    source = "\\[\n3(x - 2) + 5 = 2x + 1\n\\]\n\nПроверка: \\(3 \\cdot 0 + 5 = 5\\)."
+    formatted = _format_for_max_chat(source)
+    assert "\\[" not in formatted
+    assert "\\cdot" not in formatted
+    assert "3(x - 2) + 5 = 2x + 1" in formatted
+    assert "3 · 0 + 5 = 5" in formatted
+    text, fmt = prepare_max_message(formatted)
+    assert "\\cdot" not in text
+    assert "3 · 0 + 5 = 5" in text
+    assert fmt in {"markdown", None}
+
+
 def test_prepared_answer_keeps_quote_and_inline_code():
     formatted = _format_for_max_chat("> Важно\n\nКод `limit` внутри.")
     text, fmt = prepare_max_message(formatted)

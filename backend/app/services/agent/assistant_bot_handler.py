@@ -24,6 +24,7 @@ from app.services.agent.session_thread import (
     touch_session,
 )
 from app.services.bot import MaxBotService
+from app.services.math_text import format_math_text
 
 logger = logging.getLogger(__name__)
 
@@ -196,6 +197,7 @@ def _format_for_max_chat(text: str) -> str:
     Применяется ТОЛЬКО к ответам бота-ассистента, не к веб-приложению.
     Заголовки и блоки кода сохраняются: MAX показывает их своей разметкой.
     """
+    text = format_math_text(text)
     text = _map_outside_fences(text, lambda chunk: _CITATION_RE.sub("", chunk))
     text = _map_outside_fences(text, _convert_tables)
     text = _map_outside_fences(text, lambda chunk: _MULTI_NL_RE.sub("\n\n", chunk))

@@ -1,4 +1,5 @@
 import { formatMarkdownText } from "./formatMarkdownText";
+import { formatMathText } from "./formatMathText";
 import { formatChartSpecForCopy, parseChartSpec } from "./parseChartSpec";
 import { parseAnswerSegments } from "./parseAnswerSegments";
 import { stripCitationMarkers } from "./paragraphCitations";
@@ -24,7 +25,7 @@ export function formatAnswerForDisplay(text: string): string {
         parts.push(inner);
       }
     } else {
-      const formatted = stripCitationMarkers(formatMarkdownText(seg.content)).trim();
+      const formatted = stripCitationMarkers(formatMarkdownText(formatMathText(seg.content))).trim();
       if (formatted) parts.push(formatted);
     }
   }

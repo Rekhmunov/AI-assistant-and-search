@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { SourceLink } from "../components/SourceLink";
 import { linkifyPlainText } from "./linkifyInlineText";
+import { formatMathText } from "./formatMathText";
 import { normalizeLinkHref } from "./sourceView";
 
 /**
@@ -97,7 +98,7 @@ export function renderInlineContent(text: string, keyPrefix: string): ReactNode[
   const nodes: ReactNode[] = [];
   const keyCounter = { n: 0 };
   // Strip citation markers before tokenizing
-  const clean = text.replace(/\[\d+\]/g, "");
+  const clean = formatMathText(text).replace(/\[\d+\]/g, "");
   const tokens = tokenizeInline(clean);
 
   for (const tok of tokens) {

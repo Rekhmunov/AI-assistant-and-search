@@ -5,6 +5,7 @@ import { SourceChipsRow } from "../components/SourceChipsRow";
 import { SourceLink } from "../components/SourceLink";
 import { linkifyPlainText } from "./linkifyInlineText";
 import { parseParagraphCitations } from "./paragraphCitations";
+import { formatMathText } from "./formatMathText";
 import { normalizeLinkHref } from "./sourceView";
 
 type Token = ReturnType<MarkdownIt["parse"]>[number];
@@ -289,6 +290,6 @@ function renderBlocks(tokens: Token[], ctx: RenderCtx, listDepth = 0): ReactNode
 
 /** Markdown ответа: заголовки, вложенные и свободные списки, цитаты источников. */
 export function renderAnswerMarkdown(text: string, sources: Source[], keyPrefix: string): ReactNode[] {
-  const tokens = md.parse(text.replace(/\r\n/g, "\n"), {});
+  const tokens = md.parse(formatMathText(text.replace(/\r\n/g, "\n")), {});
   return renderBlocks(tokens, { sources, keyPrefix, n: 0 });
 }
