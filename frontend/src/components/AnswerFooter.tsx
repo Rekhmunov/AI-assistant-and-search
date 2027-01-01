@@ -25,6 +25,9 @@ type Props = {
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+/** Кнопка озвучки ответа скрыта на сайте и в приложении. Код оставлен. */
+const SHOW_ANSWER_SPEECH = false;
+
 /** Strip markdown syntax for clean TTS text */
 function prepareForSpeech(text: string): string {
   return text
@@ -145,7 +148,7 @@ export function AnswerFooter({
           >
             <CopyIcon />
           </button>
-          {typeof window !== "undefined" && "speechSynthesis" in window && (
+          {SHOW_ANSWER_SPEECH && typeof window !== "undefined" && "speechSynthesis" in window && (
             <button
               type="button"
               className={`answer-icon-btn${speaking ? " answer-icon-btn--active" : ""}`}
