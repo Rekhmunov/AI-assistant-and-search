@@ -1185,8 +1185,9 @@ export function Thread() {
         />
       )}
 
-      {/* Desktop agent threads (poster/reminder): no tab bar — form is the only content */}
-      {isDesktop && turns.length > 0 && !isAgentThread && (
+      {/* Desktop agent threads (poster/reminder): no tab bar — form is the only content.
+          Вкладка «Ответ» скрыта, пока нет вкладки изображений: выбирать не из чего. Код вкладок оставлен. */}
+      {isDesktop && turns.length > 0 && !isAgentThread && showImagesTab && (
         <ThreadTabsBar
           activeTab={activeTab}
           onTabChange={handleTabChange}
