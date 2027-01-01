@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.constants.attachments import MAX_ATTACHMENTS_PER_SEARCH, UPLOAD_TTL_HOURS
 from app.services.attachment_bundle import resolve_attachment_bundle
 from app.services.vision_llm import VisionNotSupportedError, stream_vision_answer, summarize_vision_for_search
-from app.services.vision_routing import is_image_display_request, wants_web_search_with_vision
 from app.core.config import get_settings
 from app.core.limiter import RateLimiter
 from app.models.message import Message, MessageRole
@@ -524,9 +523,10 @@ class SearchFlowService:
             })
             return
         needs_vision = bundle.needs_vision
-        hybrid_vision_search = needs_vision and wants_web_search_with_vision(user_text)
+        # Поиск по фото решает маршрутизатор: needs_search, без списков слов.
+        hybrid_vision_search = needs_vision and bool(flow.needs_search)
         vision_only_answer = needs_vision and not hybrid_vision_search
-        image_display_request = not has_attachments and is_image_display_request(user_text)
+        image_display_request = False
 
         if has_attachments and not user_text.strip():
             if thread_id is None:
