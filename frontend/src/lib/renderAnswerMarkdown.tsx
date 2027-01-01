@@ -19,8 +19,8 @@ md.enable("strikethrough");
 md.validateLink = () => true;
 
 const BLOCK_CHIPS_CLASS = "source-chips-row source-chips-row--block";
-const BOLD_HEADING_RE = /^\*\*(.+)\*\*$/;
-const UNDER_HEADING_RE = /^__(.+)__$/;
+const BOLD_HEADING_RE = /^\*\*([^*].*?)\*\*$/;
+const UNDER_HEADING_RE = /^__([^_].*?)__$/;
 
 type RenderCtx = {
   sources: Source[];
@@ -35,6 +35,17 @@ function nextKey(ctx: RenderCtx, hint: string): string {
 
 function citationIndices(text: string): number[] {
   return parseParagraphCitations(text).indices;
+}
+
+/** Текст абзаца без inline-кода: [1] внутри `кода` не считается цитатой. */
+function citationSourceText(inline: Token | undefined): string {
+  if (!inline?.children?.length) {
+    return inlineText(inline).replace(/`+[^`\n]*`+/g, " ");
+  }
+  return inline.children
+    .filter((child) => child.type !== "code_inline")
+    .map((child) => child.content || "")
+    .join("");
 }
 
 function stripCitations(text: string): string {
@@ -175,13 +186,12 @@ function renderBlocks(tokens: Token[], ctx: RenderCtx, listDepth = 0): ReactNode
     if (token.type === "heading_open") {
       const close = findClose(tokens, i);
       const inline = tokens[i + 1];
-      const raw = inlineText(inline);
       const level = Math.min(Math.max(Number(token.tag.slice(1)) || 2, 1), 6);
       const Tag = (`h${Math.min(level, 4)}`) as "h1" | "h2" | "h3" | "h4";
       nodes.push(
         <Tag key={nextKey(ctx, "h")} className={`answer-heading answer-heading--h${level}`}>
           <span className="answer-heading-body">{renderInline(inline?.children, ctx)}</span>
-          {renderChips(citationIndices(raw), ctx.sources)}
+          {renderChips(citationIndices(citationSourceText(inline)), ctx.sources)}
         </Tag>,
       );
       i = close + 1;
@@ -196,12 +206,12 @@ function renderBlocks(tokens: Token[], ctx: RenderCtx, listDepth = 0): ReactNode
         nodes.push(
           <h3 key={nextKey(ctx, "h")} className="answer-heading answer-heading--h3">
             <span className="answer-heading-body">{boldHeading[1]}</span>
-            {renderChips(citationIndices(raw), ctx.sources)}
+            {renderChips(citationIndices(citationSourceText(inline)), ctx.sources)}
           </h3>,
         );
       } else {
         const body = renderInline(inline?.children, ctx);
-        const indices = citationIndices(raw);
+        const indices = citationIndices(citationSourceText(inline));
         if (body.length || indices.length) {
           nodes.push(
             <p key={nextKey(ctx, "p")} className="answer-paragraph">
