@@ -348,11 +348,6 @@ async def _generate_blog_image_media(
     settings = get_settings()
     provider_id = await resolve_image_gen_provider_id(db, redis_client)
     # Check if the selected provider is configured
-    if provider_id == "gigachat" and not settings.gigachat_configured:
-        raise ImageGenerationError(
-            "provider_unavailable",
-            "Генерация изображений недоступна: настройте GigaChat (GIGACHAT_CREDENTIALS).",
-        )
     if provider_id not in ("gigachat",):
         raise ImageGenerationError(
             "provider_unavailable",

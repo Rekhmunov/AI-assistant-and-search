@@ -39,17 +39,6 @@ def list_llm_providers(settings: Settings) -> list[ProviderInfo]:
             ),
         ),
         ProviderInfo(
-            id="gigachat",
-            label="GigaChat",
-            kind="llm",
-            configured=settings.gigachat_configured,
-            hint=(
-                "Yandex Search + RAG; Lite/Pro в коде. Нужен GIGACHAT_CREDENTIALS в .env."
-                if settings.gigachat_configured
-                else "Нужен GIGACHAT_CREDENTIALS (authorization key из кабинета Сбера)"
-            ),
-        ),
-        ProviderInfo(
             id="perplexity",
             label="Perplexity",
             kind="llm",
@@ -77,34 +66,25 @@ def list_search_providers(settings: Settings) -> list[ProviderInfo]:
     ]
 
 
-VALID_LLM_IDS = frozenset({"yandex_gpt", "deepseek", "gigachat", "perplexity"})
-VALID_FREE_LLM_IDS = frozenset({"deepseek", "gigachat"})
+VALID_LLM_IDS = frozenset({"yandex_gpt", "deepseek", "perplexity"})
+VALID_FREE_LLM_IDS = frozenset({"deepseek"})
 # Агентам нужен complete_text — Perplexity его не поддерживает
-VALID_AGENT_LLM_IDS = frozenset({"yandex_gpt", "deepseek", "gigachat"})
+VALID_AGENT_LLM_IDS = frozenset({"yandex_gpt", "deepseek"})
 VALID_SEARCH_IDS = frozenset({"yandex_search"})
-VALID_VISION_IDS = frozenset({"gigachat"})  # alice_vlm отключена Яндексом
-VALID_IMAGE_GEN_IDS = frozenset({"gigachat"})
-DEFAULT_IMAGE_GEN_PROVIDER = "gigachat"
+VALID_VISION_IDS = frozenset()
+VALID_IMAGE_GEN_IDS = frozenset()
+DEFAULT_IMAGE_GEN_PROVIDER = ""
 
 
 def list_image_gen_providers(settings: Settings) -> list[ProviderInfo]:
-    giga_ok = settings.gigachat_configured
-    return [
-        ProviderInfo(
-            id="gigachat",
-            label="GigaChat (text2image)",
-            kind="image_gen",
-            configured=giga_ok,
-            hint=None if giga_ok else "Нужен GIGACHAT_CREDENTIALS в .env",
-        ),
-    ]
+    return []
 
 
 def list_agent_llm_providers(settings: Settings) -> list[ProviderInfo]:
     """Провайдеры для агентов: все LLM с complete_text (без Perplexity)."""
     all_llm = {p.id: p for p in list_llm_providers(settings)}
     out: list[ProviderInfo] = []
-    for pid in ("deepseek", "gigachat", "yandex_gpt"):
+    for pid in ("deepseek", "yandex_gpt"):
         p = all_llm.get(pid)
         if p:
             out.append(
@@ -120,10 +100,10 @@ def list_agent_llm_providers(settings: Settings) -> list[ProviderInfo]:
 
 
 def list_free_llm_providers(settings: Settings) -> list[ProviderInfo]:
-    """Провайдеры для Free-аккаунтов: только DeepSeek и GigaChat (lite в коде)."""
+    """Провайдеры для Free-аккаунтов: только DeepSeek (lite в коде)."""
     all_llm = {p.id: p for p in list_llm_providers(settings)}
     out: list[ProviderInfo] = []
-    for pid in ("deepseek", "gigachat"):
+    for pid in ("deepseek",):
         p = all_llm.get(pid)
         if p:
             out.append(
@@ -139,13 +119,4 @@ def list_free_llm_providers(settings: Settings) -> list[ProviderInfo]:
 
 
 def list_vision_providers(settings: Settings) -> list[ProviderInfo]:
-    giga_ok = settings.gigachat_configured
-    return [
-        ProviderInfo(
-            id="gigachat",
-            label="GigaChat (vision)",
-            kind="vision",
-            configured=giga_ok,
-            hint=None if giga_ok else "Нужен GIGACHAT_CREDENTIALS в .env",
-        ),
-    ]
+    return []

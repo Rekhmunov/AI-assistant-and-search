@@ -88,12 +88,12 @@ async def stream_image_generation_turn(
         return
 
     provider_id = await resolve_image_gen_provider_id(db, redis_client)
-    if provider_id == "gigachat" and not settings.gigachat_configured:
+    if provider_id not in ("gigachat",):
         yield sse_event(
             "error",
             {
                 "code": "image_gen_unavailable",
-                "message": "GigaChat не настроен на сервере (GIGACHAT_CREDENTIALS).",
+                "message": "Генерация изображений сейчас недоступна.",
             },
         )
         return

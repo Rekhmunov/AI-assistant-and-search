@@ -29,7 +29,7 @@ VISION_UNAVAILABLE_MSG = (
 
 # Приоритет Vision: Claude → GigaChat (Alice VLM как последний резерв).
 # Выбранный в админке провайдер ставится первым, остальные — в этом порядке.
-VISION_FALLBACK_ORDER: tuple[str, ...] = ("gigachat",)
+VISION_FALLBACK_ORDER: tuple[str, ...] = ()
 # alice_vlm модель gemma-3-27b-it отключена Яндексом — не используем как фолбэк
 _DISABLED_VISION_PROVIDERS = frozenset({"alice_vlm", "anthropic_claude"})
 
@@ -87,6 +87,8 @@ async def resolve_vision_provider_id(
 
 
 def build_vision_fallback_chain(primary: str) -> tuple[str, ...]:
+    if not VALID_VISION_IDS:
+        return ()
     pid = primary if primary in VALID_VISION_IDS else DEFAULT_VISION_PROVIDER
     tail = [p for p in VISION_FALLBACK_ORDER if p != pid]
     return (pid, *tail)

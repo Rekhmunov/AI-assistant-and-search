@@ -20,7 +20,7 @@ def test_free_llm_default_deepseek():
 
 
 def test_valid_free_llm_ids():
-    assert VALID_FREE_LLM_IDS == frozenset({"deepseek", "gigachat"})
+    assert VALID_FREE_LLM_IDS == frozenset({"deepseek"})
 
 
 class TestFreeLlmProviderResolve(unittest.IsolatedAsyncioTestCase):

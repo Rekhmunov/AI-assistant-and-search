@@ -86,7 +86,7 @@ export function SettingsPage() {
   }, [llmProvider]);
   const searchProvider = String(settings.search_provider ?? "yandex_search");
   const visionProvider = String(settings.vision_provider ?? "alice_vlm");
-  const imageGenProvider = String(settings.image_gen_provider ?? "gigachat");
+  const imageGenProvider = String(settings.image_gen_provider ?? "");
 
   const visiblePrompts = useMemo(
     () => prompts.filter((p) => p.provider === llmProvider),
@@ -218,7 +218,7 @@ export function SettingsPage() {
                   onChange={(e) => setSettings({ ...settings, free_llm_provider: e.target.value })}
                   disabled={!can("settings:write")}
                 >
-                  {(freeLlmProviders.length ? freeLlmProviders : llmProviders.filter((p) => p.id === "deepseek" || p.id === "gigachat")).map((p) => (
+                  {(freeLlmProviders.length ? freeLlmProviders : llmProviders.filter((p) => p.id === "deepseek")).map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.label}
                       {!p.configured ? " (не настроен)" : ""}
@@ -237,7 +237,7 @@ export function SettingsPage() {
                   onChange={(e) => setSettings({ ...settings, agent_llm_provider: e.target.value })}
                   disabled={!can("settings:write")}
                 >
-                  <option value="">Авто (DeepSeek → GigaChat → Yandex)</option>
+                  <option value="">Авто (DeepSeek → Yandex)</option>
                   {(agentLlmProviders.length ? agentLlmProviders : llmProviders.filter((p) => p.id !== "perplexity")).map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.label}
@@ -247,7 +247,7 @@ export function SettingsPage() {
                 </select>
                 <span className="hint-inline">
                   Отдельный провайдер для оркестрации агентов. Perplexity недоступен (нет complete_text).
-                  Авто = первый настроенный в порядке DeepSeek → GigaChat → Yandex.
+                  Авто = первый настроенный в порядке DeepSeek → Yandex.
                 </span>
               </label>
 
@@ -267,6 +267,7 @@ export function SettingsPage() {
                 </select>
               </label>
 
+              {visionProviders.length > 0 && (
               <label>
                 LLM для фото (vision)
                 <select
@@ -281,13 +282,10 @@ export function SettingsPage() {
                     </option>
                   ))}
                 </select>
-                {visionProviders.find((p) => p.id === visionProvider)?.hint && (
-                  <span className="hint-inline">
-                    {visionProviders.find((p) => p.id === visionProvider)?.hint}
-                  </span>
-                )}
               </label>
+              )}
 
+              {imageGenProviders.length > 0 && (
               <label>
                 Генерация картинок
                 <select
@@ -295,22 +293,15 @@ export function SettingsPage() {
                   onChange={(e) => setSettings({ ...settings, image_gen_provider: e.target.value })}
                   disabled={!can("settings:write")}
                 >
-                  {(imageGenProviders.length ? imageGenProviders : [{ id: "gigachat", label: "GigaChat (text2image)", configured: true }]).map((p) => (
+                  {imageGenProviders.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.label}
                       {!p.configured ? " (не настроен)" : ""}
                     </option>
                   ))}
                 </select>
-                {imageGenProviders.find((p) => p.id === imageGenProvider)?.hint && (
-                  <span className="hint-inline">
-                    {imageGenProviders.find((p) => p.id === imageGenProvider)?.hint}
-                  </span>
-                )}
-                <span className="hint-inline">
-                  Триггер в чате: «нарисуй», «сгенерируй картинку» и т.п. Только тариф Pro.
-                </span>
               </label>
+              )}
             </div>
           )}
         </section>

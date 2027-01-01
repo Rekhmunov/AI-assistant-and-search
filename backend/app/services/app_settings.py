@@ -100,15 +100,17 @@ ENV_DEFAULTS: dict[str, str] = {
 
 def _retire_provider_setting(key: str, value: Any) -> Any:
     """Снятые провайдеры больше не выбираются, даже если они остались в базе."""
-    if key == "llm_provider" and value == "anthropic_claude":
+    if key == "llm_provider" and value in {"anthropic_claude", "gigachat"}:
         return DEFAULT_LLM_PROVIDER
-    if key == "agent_llm_provider" and value == "anthropic_claude":
+    if key == "free_llm_provider" and value == "gigachat":
+        return DEFAULT_FREE_LLM_PROVIDER
+    if key == "agent_llm_provider" and value in {"anthropic_claude", "gigachat"}:
         return ""
     if key == "search_provider" and value == "claude_search":
         return DEFAULT_SEARCH_PROVIDER
-    if key == "vision_provider" and value != DEFAULT_VISION_PROVIDER:
+    if key == "vision_provider":
         return DEFAULT_VISION_PROVIDER
-    if key == "image_gen_provider" and value != DEFAULT_IMAGE_GEN_PROVIDER:
+    if key == "image_gen_provider":
         return DEFAULT_IMAGE_GEN_PROVIDER
     return value
 

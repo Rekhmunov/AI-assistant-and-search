@@ -1,7 +1,6 @@
 """Фабрика LLM-провайдеров."""
 
 from app.services.deepseek import DeepSeekProvider
-from app.services.gigachat import GigaChatProvider
 from app.services.perplexity import PerplexityProvider
 from app.services.providers.factory import create_llm_provider, llm_model_label
 from app.services.prompts.store import PromptStore
@@ -16,11 +15,6 @@ def test_create_yandex_default():
 def test_create_deepseek():
     llm = create_llm_provider("deepseek", None, PromptStore(None, None))  # type: ignore[arg-type]
     assert isinstance(llm, DeepSeekProvider)
-
-
-def test_create_gigachat():
-    llm = create_llm_provider("gigachat", None, PromptStore(None, None))  # type: ignore[arg-type]
-    assert isinstance(llm, GigaChatProvider)
 
 
 def test_create_perplexity():
@@ -39,6 +33,3 @@ def test_llm_model_label_deepseek():
     assert "deepseek" in llm_model_label(llm, "lite").lower()
 
 
-def test_llm_model_label_gigachat():
-    llm = create_llm_provider("gigachat", None, PromptStore(None, None))  # type: ignore[arg-type]
-    assert "giga" in llm_model_label(llm, "lite").lower()

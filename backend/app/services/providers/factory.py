@@ -63,7 +63,6 @@ async def resolve_llm_provider_id_for_user(
 # Порядок авто-выбора агентского провайдера когда agent_llm_provider не задан
 _AGENT_FALLBACK_ORDER = [
     ("deepseek", lambda s: s.deepseek_configured),
-    ("gigachat", lambda s: s.gigachat_configured),
     ("yandex_gpt", lambda s: s.yandex_configured),
 ]
 
@@ -78,7 +77,7 @@ async def resolve_agent_llm_provider_id(
     Приоритет:
       1. Явная настройка agent_llm_provider в админке (если из VALID_AGENT_LLM_IDS).
       2. Текущий llm_provider — если он поддерживает агентов (не Perplexity).
-      3. Авто-фоллбэк: DeepSeek → GigaChat → Yandex (первый сконфигурированный).
+      3. Авто-фоллбэк: DeepSeek → Yandex (первый сконфигурированный).
     """
     settings = settings or get_settings()
 
@@ -105,7 +104,7 @@ async def resolve_lite_llm(
     prompt_store: PromptStore | None = None,
 ) -> "ChatLLM":
     """
-    Возвращает lite-провайдер из настройки free_llm_provider (DeepSeek/GigaChat).
+    Возвращает lite-провайдер из настройки free_llm_provider (DeepSeek).
     Используется для вспомогательных задач: routing, rewriting, fact extraction, follow-ups.
     Pro-провайдер зарезервирован только для финального ответа пользователю.
     """
@@ -134,8 +133,6 @@ def create_llm_provider(
         return YandexGPTProvider(settings, prompt_store=prompt_store)
     if provider_id == "deepseek":
         return DeepSeekProvider(settings, prompt_store=prompt_store)
-    if provider_id == "gigachat":
-        return GigaChatProvider(settings, prompt_store=prompt_store)
     if provider_id == "perplexity":
         return PerplexityProvider(settings, prompt_store=prompt_store)
     raise ValueError(f"Unknown LLM provider: {provider_id}")
@@ -150,7 +147,7 @@ def create_search_provider(provider_id: str, settings: Settings | None) -> Yande
 
 def llm_model_label(llm: ChatLLM, answer_model: str) -> str:
     target = getattr(llm, "label_provider", llm)
-    if isinstance(target, (DeepSeekProvider, GigaChatProvider, PerplexityProvider)):
+    if isinstance(target, (DeepSeekProvider, PerplexityProvider)):
         return target._model_name(answer_model)  # type: ignore[arg-type]
     return target._model_uri(answer_model)  # type: ignore[arg-type]
 
@@ -160,22 +157,12 @@ def _wrap_llm_fallback(llm_id: str, llm: ChatLLM, settings: Settings, prompt_sto
 
     log = logging.getLogger(__name__)
     if llm_id == "deepseek":
-        # Lite: DeepSeek выбран основным → GigaChat резервный (если настроен)
-        if settings.gigachat_configured:
-            fallback_llm = GigaChatProvider(settings, prompt_store=prompt_store)
-            return FreeLLMWithFallback(llm, fallback_llm, "DeepSeek", "GigaChat")  # type: ignore[return-value]
-        elif settings.yandex_configured:
+        # Lite: DeepSeek выбран основным → Yandex резервный (если настроен)
+        if settings.yandex_configured:
             yandex_llm = YandexGPTProvider(settings, prompt_store=prompt_store)
             return DeepSeekWithYandexFallback(llm, yandex_llm)  # type: ignore[assignment]
         elif not settings.deepseek_configured:
             log.warning("llm_provider=deepseek but DEEPSEEK_API_KEY missing — answers use mock, no API calls")
-    elif llm_id == "gigachat":
-        # Lite: GigaChat выбран основным → DeepSeek резервный (если настроен)
-        if settings.deepseek_configured:
-            fallback_llm = DeepSeekProvider(settings, prompt_store=prompt_store)
-            return FreeLLMWithFallback(llm, fallback_llm, "GigaChat", "DeepSeek")  # type: ignore[return-value]
-        if not settings.gigachat_configured:
-            log.warning("llm_provider=gigachat but GIGACHAT_CREDENTIALS missing — answers use mock")
     elif llm_id == "perplexity" and not settings.perplexity_configured:
         log.warning(
             "llm_provider=perplexity but PERPLEXITY_API_KEY missing — answers use mock"

@@ -71,12 +71,6 @@ async def update_settings(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="DEEPSEEK_API_KEY не загружен — Free-провайдер DeepSeek недоступен.",
                 )
-        if key == "free_llm_provider" and str(value) == "gigachat":
-            if not env.gigachat_configured:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="GIGACHAT_CREDENTIALS не загружен — Free-провайдер GigaChat недоступен.",
-                )
         if key == "llm_provider" and str(value) == "deepseek":
             if not env.deepseek_configured:
                 raise HTTPException(
@@ -95,40 +89,15 @@ async def update_settings(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="DEEPSEEK_API_KEY не загружен — DeepSeek для агентов недоступен.",
                 )
-        if key == "agent_llm_provider" and str(value) == "gigachat":
-            if not env.gigachat_configured:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="GIGACHAT_CREDENTIALS не загружен — GigaChat для агентов недоступен.",
-                )
         if key == "search_provider" and str(value) not in VALID_SEARCH_IDS:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Неизвестный провайдер поиска")
-        if key == "vision_provider" and str(value) not in VALID_VISION_IDS:
+        if key == "vision_provider" and str(value) and str(value) not in VALID_VISION_IDS:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Неизвестный провайдер vision")
-        if key == "vision_provider" and str(value) == "alice_vlm":
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Alice AI VLM отключена (модель недоступна на серверах Яндекса). Используйте GigaChat.",
-            )
-        if key == "vision_provider" and str(value) == "gigachat":
-            if not env.gigachat_configured:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=(
-                        "GIGACHAT_CREDENTIALS не загружен в backend — vision через GigaChat недоступен."
-                    ),
-                )
-        if key == "image_gen_provider" and str(value) not in VALID_IMAGE_GEN_IDS:
+        if key == "image_gen_provider" and str(value) and str(value) not in VALID_IMAGE_GEN_IDS:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Неизвестный провайдер генерации изображений",
             )
-        if key == "image_gen_provider" and str(value) == "gigachat":
-            if not env.gigachat_configured:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="GIGACHAT_CREDENTIALS не загружен — генерация изображений недоступна.",
-                )
         if key == "max_upload_mb_free":
             try:
                 v = int(value)
@@ -183,15 +152,6 @@ async def update_settings(
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Цена Pro должна быть от 1 до 1 000 000 ₽",
-                )
-        if key == "llm_provider" and str(value) == "gigachat":
-            if not env.gigachat_configured:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=(
-                        "GIGACHAT_CREDENTIALS не загружен в backend. "
-                        "Добавьте ключ в /opt/aisearch/.env и пересоздайте backend/worker."
-                    ),
                 )
         if key == "llm_provider" and str(value) == "perplexity":
             if not env.perplexity_configured:
