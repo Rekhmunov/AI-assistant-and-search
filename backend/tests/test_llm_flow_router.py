@@ -51,6 +51,14 @@ def test_normalize_keeps_search_rag_without_search():
     assert out.needs_search is False
 
 
+def test_image_ops_become_chat():
+    raw = '{"flow": "image_generate", "needs_search": true, "reason": "draw"}'
+    d = _parse_flow_response(raw)
+    assert d is not None
+    assert d.flow == "chat"
+    assert d.needs_search is False
+
+
 def test_removed_file_ops_become_chat():
     raw = '{"flow": "compress_pdf", "needs_search": true, "reason": "compress"}'
     d = _parse_flow_response(raw)

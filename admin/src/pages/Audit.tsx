@@ -100,7 +100,7 @@ export function AuditPage() {
 
       <AuditCollapsibleSection
         title="Сбои сервисов"
-        subtitle={`Ошибки Yandex Search, генерации картинок, LLM и др. За 24 ч: ${incidentsData.totals_24h}`}
+        subtitle={`Ошибки Yandex Search, LLM и др. За 24 ч: ${incidentsData.totals_24h}`}
         badge={incidentsData.totals_24h}
       >
         {incidentsLoading && <p className="hint">Загрузка…</p>}

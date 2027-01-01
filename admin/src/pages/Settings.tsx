@@ -42,7 +42,6 @@ type SettingsBundle = {
   agent_llm_providers?: ProviderOption[];
   search_providers: ProviderOption[];
   vision_providers?: ProviderOption[];
-  image_gen_providers?: ProviderOption[];
   prompts: PromptField[];
 };
 
@@ -53,7 +52,6 @@ export function SettingsPage() {
   const [agentLlmProviders, setAgentLlmProviders] = useState<ProviderOption[]>([]);
   const [searchProviders, setSearchProviders] = useState<ProviderOption[]>([]);
   const [visionProviders, setVisionProviders] = useState<ProviderOption[]>([]);
-  const [imageGenProviders, setImageGenProviders] = useState<ProviderOption[]>([]);
   const [prompts, setPrompts] = useState<PromptField[]>([]);
   const [msg, setMsg] = useState("");
   const [llmRuntime, setLlmRuntime] = useState<LlmRuntime | null>(null);
@@ -71,7 +69,6 @@ export function SettingsPage() {
       setAgentLlmProviders(r.agent_llm_providers ?? []);
       setSearchProviders(r.search_providers);
       setVisionProviders(r.vision_providers ?? []);
-      setImageGenProviders(r.image_gen_providers ?? []);
       setPrompts(r.prompts);
     });
   }, []);
@@ -81,7 +78,6 @@ export function SettingsPage() {
 
   const searchProvider = String(settings.search_provider ?? "yandex_search");
   const visionProvider = String(settings.vision_provider ?? "alice_vlm");
-  const imageGenProvider = String(settings.image_gen_provider ?? "");
 
   const promptProviderOrder = ["deepseek", "alice_flash", "router"] as const;
   const promptProviderLabels: Record<string, string> = {
@@ -139,9 +135,6 @@ export function SettingsPage() {
       agent_llm_provider: agentLlmProvider,
       search_provider: searchProvider,
       vision_provider: visionProvider,
-      image_gen_provider: imageGenProvider,
-      free_image_gens_per_day: Number(settings.free_image_gens_per_day),
-      pro_image_gens_per_day: Number(settings.pro_image_gens_per_day),
       max_upload_mb_free: Number(settings.max_upload_mb_free) || 8,
       max_upload_mb_pro: Number(settings.max_upload_mb_pro) || 15,
       max_zip_mb_free: Number(settings.max_zip_mb_free) || 25,
@@ -165,7 +158,6 @@ export function SettingsPage() {
       if (updated.agent_llm_providers?.length) setAgentLlmProviders(updated.agent_llm_providers);
       if (updated.search_providers?.length) setSearchProviders(updated.search_providers);
       if (updated.vision_providers?.length) setVisionProviders(updated.vision_providers);
-      if (updated.image_gen_providers?.length) setImageGenProviders(updated.image_gen_providers);
       if (updated.prompts?.length) setPrompts(updated.prompts);
       setMsg("Сохранено");
     } catch (err) {
@@ -260,24 +252,6 @@ export function SettingsPage() {
                   disabled={!can("settings:write")}
                 >
                   {visionProviders.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                      {!p.configured ? " (не настроен)" : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              )}
-
-              {imageGenProviders.length > 0 && (
-              <label>
-                Генерация картинок
-                <select
-                  value={imageGenProvider}
-                  onChange={(e) => setSettings({ ...settings, image_gen_provider: e.target.value })}
-                  disabled={!can("settings:write")}
-                >
-                  {imageGenProviders.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.label}
                       {!p.configured ? " (не настроен)" : ""}
@@ -445,19 +419,6 @@ export function SettingsPage() {
               {/* ── Генерации ── */}
               <p className="settings-subgroup-title">Генерации</p>
               <label>
-                Free генераций картинок / день
-                <input type="number" min={0} value={String(settings.free_image_gens_per_day ?? "")}
-                  onChange={(e) => setSettings({ ...settings, free_image_gens_per_day: e.target.value })}
-                  disabled={!can("settings:write")} />
-                <span className="hint-inline">0 — только на Pro</span>
-              </label>
-              <label>
-                Pro генераций картинок / день
-                <input type="number" min={0} value={String(settings.pro_image_gens_per_day ?? "")}
-                  onChange={(e) => setSettings({ ...settings, pro_image_gens_per_day: e.target.value })}
-                  disabled={!can("settings:write")} />
-              </label>
-              <label>
                 Гостевых генераций документов (за жизнь)
                 <input type="number" min={0} value={String(settings.guest_doc_gens_lifetime ?? "")}
                   onChange={(e) => setSettings({ ...settings, guest_doc_gens_lifetime: e.target.value })}
@@ -479,12 +440,6 @@ export function SettingsPage() {
                 Хранение сгенерированных документов (часов)
                 <input type="number" min={1} value={String(settings.generated_doc_ttl_hours ?? "")}
                   onChange={(e) => setSettings({ ...settings, generated_doc_ttl_hours: e.target.value })}
-                  disabled={!can("settings:write")} />
-              </label>
-              <label>
-                Хранение сгенерированных картинок (часов)
-                <input type="number" min={1} value={String(settings.generated_image_ttl_hours ?? "")}
-                  onChange={(e) => setSettings({ ...settings, generated_image_ttl_hours: e.target.value })}
                   disabled={!can("settings:write")} />
               </label>
 

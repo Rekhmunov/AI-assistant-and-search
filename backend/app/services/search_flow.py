@@ -38,7 +38,7 @@ from app.services.query_url_memory import (
 from app.services.entity_image import entity_images_to_json
 from app.services.message_images_column import messages_have_images_column
 from app.services.entity_image_routing import resolve_entity_image_query, wants_entity_images
-from app.services.image_gen_flow import stream_image_generation_turn
+# from app.services.image_gen_flow import stream_image_generation_turn
 from app.services.dm_reminder_flow import stream_create_reminder_turn
 from app.services.message_attachments import attachments_json_from_files
 from app.services.export_chat_document_flow import stream_export_chat_document_turn
@@ -383,28 +383,32 @@ class SearchFlowService:
             })
             return
 
-        if not attachment_ids and flow.flow == "image_generate":
-            async for event in stream_image_generation_turn(
-                db,
-                user,
-                limiter,
-                query,
-                thread_id,
-                redis_client,
-            ):
-                yield event
-            return
-
-        if flow.flow in ("image_edit", "image_compose"):
-            from app.services.image_edit_flow import stream_image_edit_turn
-            compose = flow.flow == "image_compose"
-            async for event in stream_image_edit_turn(
-                db, user, limiter, query, thread_id, redis_client,
-                attachment_ids=attachment_ids,
-                compose_mode=compose,
-            ):
-                yield event
-            return
+        # Генерация, правка и склейка картинок отключены.
+        # if not attachment_ids and flow.flow == "image_generate":
+        #     async for event in stream_image_generation_turn(
+        #         db,
+        #         user,
+        #         limiter,
+        #         query,
+        #         thread_id,
+        #         redis_client,
+        #     ):
+        #         yield event
+        #     return
+        #
+        # if flow.flow in ("image_edit", "image_compose"):
+        #     from app.services.image_edit_flow import stream_image_edit_turn
+        #     compose = flow.flow == "image_compose"
+        #     async for event in stream_image_edit_turn(
+        #         db, user, limiter, query, thread_id, redis_client,
+        #         attachment_ids=attachment_ids,
+        #         compose_mode=compose,
+        #     ):
+        #         yield event
+        #     return
+        if flow.flow in ("image_generate", "image_edit", "image_compose"):
+            flow.flow = "chat"
+            flow.needs_search = False
 
         allowed, used, limit = await limiter.check_search_limit(
             user_id_str, user.plan, user, client_ip=client_ip

@@ -98,19 +98,17 @@ def _parse_flow_response(raw: str) -> LlmFlowDecision | None:
         "image_to_pdf",
         "split_pdf",
     }
-    if removed_file_op:
+    image_op = flow in ("image_generate", "image_edit", "image_compose")
+    if removed_file_op or image_op:
         flow = "chat"
     if flow not in (
         "search_rag",
         "chat",
-        "image_generate",
-        "image_edit",
-        "image_compose",
         "export_chat_document",
         "create_reminder",
     ):
         return None
-    needs_search = False if removed_file_op else bool(data.get("needs_search"))
+    needs_search = False if removed_file_op or image_op else bool(data.get("needs_search"))
     model = str(data.get("answer_model") or "lite").strip()
     if model not in ("lite", "pro"):
         model = "lite"
@@ -263,8 +261,13 @@ async def resolve_service_flow_perplexity_pro(
             )
 
         # Текстовые/поисковые запросы → Perplexity Agent API, effort low (needs_search=True)
+        if flow_val in ("image_generate", "image_edit", "image_compose"):
+            return LlmFlowDecision(
+                flow="chat", needs_search=False, answer_model="pro", reason=reason,
+            )
+
         if flow_val == "perplexity" or flow_val not in (
-            "chat", "image_generate", "image_edit", "image_compose",
+            "chat",
             "export_chat_document",
             "create_reminder",
         ):
