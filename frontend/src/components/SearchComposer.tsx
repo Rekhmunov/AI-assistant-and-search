@@ -11,7 +11,7 @@ import {
 } from "react";
 import { Bot, Mic, ArrowUp, FileText, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FileUploadError, uploadFile, fetchMe, fetchSession, fetchAppConfig } from "../api/client";
 import { ComposerAttachMenu } from "./ComposerAttachMenu";
 import { ProUpgradeModal } from "./ProUpgradeModal";
@@ -31,6 +31,7 @@ import { useVoiceInput } from "../hooks/useVoiceInput";
 import { t } from "../i18n";
 import { extractClipboardImages, filesToFileList } from "../lib/clipboardImages";
 import { prepareFileForUpload } from "../lib/compressImage";
+import { authRequiredPath } from "../lib/authRedirect";
 import { useAuthStore } from "../store/authStore";
 
 export type AttachmentKind = "document" | "image";
@@ -180,8 +181,12 @@ export function SearchComposer({
   });
   const plan =
     me?.plan === "pro" || session?.user?.plan === "pro" || authPlan === "pro" ? "pro" : "free";
-  const isGuest = session?.is_guest === true;
-  const canAttachFiles = Boolean(token) || isGuest;
+  const canAttachFiles = Boolean(token);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const goRegister = () => {
+    navigate(authRequiredPath(`${location.pathname}${location.search}`));
+  };
   const voiceBlockedForNonPro = plan !== "pro";
   // Лимиты из настроек админки (fallback на константы если конфиг не загружен)
   const maxBytesFree = ((appConfig?.max_upload_mb_free ?? 8)) * 1024 * 1024;
@@ -217,6 +222,10 @@ export function SearchComposer({
   const openProUpgradeModal = () => setProUpgradeModalOpen(true);
 
   const handleVoiceToggle = () => {
+    if (!token) {
+      goRegister();
+      return;
+    }
     if (voiceBlockedForNonPro && voice.state === "idle") {
       openProUpgradeModal();
       return;
@@ -295,7 +304,7 @@ export function SearchComposer({
 
   const openPicker = (ref: React.RefObject<HTMLInputElement | null>) => {
     if (!canAttachFiles) {
-      setUploadFailure(t("loginForFiles"));
+      goRegister();
       return;
     }
     if (atLimit) {
@@ -425,7 +434,7 @@ export function SearchComposer({
 
       e.preventDefault();
       if (!canAttachFiles) {
-        setUploadFailure(t("loginForFiles"));
+        goRegister();
         return;
       }
       if (atLimit) {
@@ -435,7 +444,7 @@ export function SearchComposer({
       clearUploadFailure();
       void onFilesPicked(filesToFileList(images), "image");
     },
-    [atLimit, canAttachFiles, clearUploadFailure, onFilesPicked, setUploadFailure],
+    [atLimit, canAttachFiles, clearUploadFailure, goRegister, onFilesPicked, setUploadFailure],
   );
 
   const handleDragEnter = useCallback(
@@ -474,13 +483,13 @@ export function SearchComposer({
       const files = e.dataTransfer.files;
       if (!files?.length) return;
       if (!canAttachFiles) {
-        setUploadFailure(t("loginForFiles"));
+        goRegister();
         return;
       }
       clearUploadFailure();
       void onFilesPicked(files);
     },
-    [disabled, canAttachFiles, clearUploadFailure, onFilesPicked, setUploadFailure],
+    [disabled, canAttachFiles, clearUploadFailure, goRegister, onFilesPicked, setUploadFailure],
   );
 
   const handleAttachMenuOpenChange = useCallback(
@@ -589,7 +598,10 @@ export function SearchComposer({
 
   const handleAgentClick = () => {
     if (!onAgentClick) return;
-    // Agents now open to all registered users (Free + Pro)
+    if (!token) {
+      goRegister();
+      return;
+    }
     onAgentClick();
   };
 

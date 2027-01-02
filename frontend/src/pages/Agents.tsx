@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { Bell, Brain, ChevronRight } from "lucide-react";
 import { createAgentThreadWithTemplate } from "../api/client";
 import { MobilePageHeader } from "../components/MobilePageHeader";
 import { MobileNewThreadButton } from "../components/MobileNewThreadButton";
 import { useDesktopLayout } from "../hooks/useDesktopLayout";
+import { authRequiredPath } from "../lib/authRedirect";
 import { useAuthStore } from "../store/authStore";
 import { t } from "../i18n";
 
@@ -69,8 +70,9 @@ export function AgentsPage() {
   }, [isPro, token]);
 
   useEffect(() => {
+    if (!token) return;
     if (templatesLoaded && visibleTemplates.length === 0) navigate("/", { replace: true });
-  }, [templatesLoaded, visibleTemplates.length, navigate]);
+  }, [token, templatesLoaded, visibleTemplates.length, navigate]);
 
   const createAgent = useMutation({
     mutationFn: (templateId: string) => createAgentThreadWithTemplate(token, templateId),
@@ -83,6 +85,10 @@ export function AgentsPage() {
       });
     },
   });
+
+  if (!token) {
+    return <Navigate to={authRequiredPath("/agents")} replace />;
+  }
 
   return (
     <div className={`page page-agents${isDesktop ? "" : " page-agents--mobile"}`}>

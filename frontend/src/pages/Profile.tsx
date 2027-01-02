@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import {
   createProPayment,
   createSupportTicket,
@@ -26,6 +26,7 @@ import { SupportToast } from "../components/SupportToast";
 import { ProfileAccountSection } from "../components/ProfileAccountSection";
 import { useDesktopLayout } from "../hooks/useDesktopLayout";
 import { useSignOut } from "../hooks/useSignOut";
+import { authRequiredPath } from "../lib/authRedirect";
 import { getMaxInitData, isMaxWebApp, takeMaxLoginError } from "../lib/maxApp";
 import { openPaymentUrl } from "../lib/openPaymentUrl";
 import {
@@ -201,13 +202,13 @@ export function Profile() {
   };
 
   if (!token) {
+    if (!inMax) return <Navigate to={authRequiredPath("/profile")} replace />;
     return (
       <AuthGate
         title={t("profileGuestGateTitle")}
         hint={maxLoginError ?? undefined}
-        primaryTo={inMax ? undefined : "/login"}
-        primaryLabel={inMax ? t("maxSignIn") : t("signIn")}
-        primaryAction={inMax ? onMaxLogin : undefined}
+        primaryLabel={t("maxSignIn")}
+        primaryAction={onMaxLogin}
         primaryBusy={maxLoginBusy}
         showPrimary
         showSecondary

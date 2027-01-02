@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { Pin } from "lucide-react";
 import { deleteThreadsBulk, fetchThreads, searchThreads } from "../api/client";
 import { AuthGate } from "../components/AuthGate";
@@ -10,6 +10,7 @@ import { MobileNewThreadButton } from "../components/MobileNewThreadButton";
 import { MobilePageHeader } from "../components/MobilePageHeader";
 import { ThreadHistoryMenu } from "../components/ThreadHistoryMenu";
 import { useDesktopLayout } from "../hooks/useDesktopLayout";
+import { authRequiredPath } from "../lib/authRedirect";
 import { isMaxWebApp } from "../lib/maxApp";
 import { t } from "../i18n";
 import { useAuthStore } from "../store/authStore";
@@ -131,11 +132,12 @@ export function History() {
   );
 
   if (!token) {
+    if (!inMax) return <Navigate to={authRequiredPath("/history")} replace />;
     return (
       <AuthGate
         title={t("historyGuestGateTitle")}
-        primaryTo={inMax ? "/profile" : "/login"}
-        primaryLabel={inMax ? t("navProfile") : t("signIn")}
+        primaryTo="/profile"
+        primaryLabel={t("navProfile")}
         showPrimary
         showSecondary
         showBrand={false}

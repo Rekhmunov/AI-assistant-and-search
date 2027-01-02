@@ -372,6 +372,14 @@ async def upload_file(
         response.headers[GUEST_HEADER] = actor.new_guest_key
 
     user = actor.user
+    if user.guest_key and not user.email:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "auth_required",
+                "message": "Зарегистрируйтесь, чтобы прикреплять файлы.",
+            },
+        )
     now = datetime.now(timezone.utc)
     redis_client = await get_redis()
     upload_ttl_hours = await resolve_upload_ttl_hours(db, redis_client)

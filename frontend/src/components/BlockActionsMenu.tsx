@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ChevronRight, Download } from "lucide-react";
 import {
   exportAnswerBlockToDocx,
@@ -8,6 +9,7 @@ import {
 } from "../api/client";
 import { t } from "../i18n";
 import { isLegalDocumentContent } from "../lib/isLegalDocumentContent";
+import { authRequiredPath } from "../lib/authRedirect";
 import { isMaxWebApp } from "../lib/maxApp";
 import { downloadRemoteFile } from "../lib/triggerBrowserDownload";
 import { useAuthStore } from "../store/authStore";
@@ -49,6 +51,11 @@ export function BlockActionsMenu({ content, titleHint, className = "block-action
   const token = useAuthStore((s) => s.token);
   const plan = useAuthStore((s) => s.user?.plan);
   const isPro = plan === "pro";
+  const navigate = useNavigate();
+  const location = useLocation();
+  const requireRegistration = () => {
+    navigate(authRequiredPath(`${location.pathname}${location.search}`));
+  };
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState<ExportFormat | null>(null);
   const [error, setError] = useState(false);
@@ -133,6 +140,10 @@ export function BlockActionsMenu({ content, titleHint, className = "block-action
 
   const handleMenuAction = (action: MenuAction) => {
     setOpen(false);
+    if (!token) {
+      requireRegistration();
+      return;
+    }
     if (action === "md") {
       if (!isPro) {
         setProModalOpen(true);
@@ -174,6 +185,10 @@ export function BlockActionsMenu({ content, titleHint, className = "block-action
           aria-expanded={open}
           aria-haspopup="menu"
           onClick={() => {
+            if (!token) {
+              requireRegistration();
+              return;
+            }
             if (!isPro && !open) {
               setProModalOpen(true);
               return;

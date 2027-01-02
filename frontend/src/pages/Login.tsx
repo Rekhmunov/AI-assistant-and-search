@@ -1,11 +1,12 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { fetchLegalBySlug, fetchLegalRegisterMeta, loginEmail, registerEmail } from "../api/client";
 import { AuthModalCard, AuthShell } from "../components/AuthModalCard";
 import { LegalDocumentModal } from "../components/LegalDocumentModal";
 import { t } from "../i18n";
 import { isMaxWebApp } from "../lib/maxApp";
+import { safeNextPath } from "../lib/authRedirect";
 import { useAuthStore } from "../store/authStore";
 
 type LegalModalSlug = "privacy" | "pd_consent" | null;
@@ -13,9 +14,13 @@ type LegalModalSlug = "privacy" | "pd_consent" | null;
 /** Вход по email — только для веб-сайта, не для миниаппа MAX. */
 export function LoginPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const token = useAuthStore((s) => s.token);
   const setAuth = useAuthStore((s) => s.setAuth);
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const nextPath = safeNextPath(searchParams.get("next"));
+  const [mode, setMode] = useState<"login" | "register">(
+    searchParams.get("mode") === "register" ? "register" : "login",
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -34,11 +39,11 @@ export function LoginPage() {
   });
 
   const privacyDoc = useMemo(
-    () => registerMeta?.documents.find((d) => d.slug === "privacy"),
+    () => registerMeta?.documents?.find((d) => d.slug === "privacy"),
     [registerMeta],
   );
   const pdConsentDoc = useMemo(
-    () => registerMeta?.documents.find((d) => d.slug === "pd_consent"),
+    () => registerMeta?.documents?.find((d) => d.slug === "pd_consent"),
     [registerMeta],
   );
 
@@ -57,7 +62,7 @@ export function LoginPage() {
   }
 
   if (token) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={nextPath || "/"} replace />;
   }
 
   const canRegister =
@@ -83,7 +88,7 @@ export function LoginPage() {
               pd_consent_version_id: pdConsentDoc!.version_id,
             });
       setAuth(data.access_token, data.user);
-      navigate("/", { replace: true });
+      navigate(nextPath || "/", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : t("loginError"));
     } finally {
