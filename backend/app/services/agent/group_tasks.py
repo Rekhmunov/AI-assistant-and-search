@@ -34,7 +34,8 @@ def _cfg(agent: AgentInstance) -> dict[str, Any]:
 
 def _save_cfg(agent: AgentInstance, cfg: dict[str, Any]) -> None:
     agent.config = cfg
-    flag_modified(agent, "config")
+    if hasattr(agent, "_sa_instance_state"):
+        flag_modified(agent, "config")
 
 
 def append_task_message(
@@ -43,10 +44,12 @@ def append_task_message(
     text: str,
     author: str,
     message_id: str | None,
+    images: list[dict[str, str]] | None = None,
 ) -> bool:
     """Кладёт сообщение в буфер поручения. Модель здесь не вызывается."""
     clean = (text or "").strip()
-    if not clean or author == "bot":
+    saved_images = [item for item in (images or []) if item.get("storage_key")]
+    if (not clean and not saved_images) or author == "bot":
         return False
     cfg = _cfg(agent)
     buffer = list(cfg.get("message_buffer") or [])
@@ -58,12 +61,39 @@ def append_task_message(
             "message_id": mid,
             "author": (author or "")[:120],
             "text": clean[:2000],
+            "images": saved_images[:4],
             "at": datetime.now(timezone.utc).isoformat(),
         }
     )
     cfg["message_buffer"] = buffer[-BUFFER_LIMIT:]
     _save_cfg(agent, cfg)
     return True
+
+
+async def _store_message_images(payload: dict[str, Any] | None, user_id, message_id: str | None) -> list[dict[str, str]]:
+    if not payload:
+        return []
+    from uuid import uuid4
+    import base64
+
+    from app.services.agent.max_media import load_message_vision_images, message_has_images
+    from app.services.upload_storage import save_upload_bytes
+
+    if not message_has_images(payload):
+        return []
+    loaded = await load_message_vision_images(payload, message_id_value=message_id)
+    saved: list[dict[str, str]] = []
+    for image in loaded[:4]:
+        try:
+            data = base64.b64decode(image.data_base64)
+        except Exception:
+            continue
+        if not data or len(data) > 8 * 1024 * 1024:
+            continue
+        ext = "png" if "png" in image.media_type else "webp" if "webp" in image.media_type else "jpg"
+        key = save_upload_bytes(user_id, uuid4(), data, ext)
+        saved.append({"storage_key": key, "media_type": image.media_type})
+    return saved
 
 
 async def append_group_task_message(
@@ -73,6 +103,7 @@ async def append_group_task_message(
     text: str,
     author: str,
     message_id: str | None,
+    payload: dict[str, Any] | None = None,
 ) -> int:
     result = await db.execute(
         select(AgentInstance).where(
@@ -81,10 +112,19 @@ async def append_group_task_message(
             AgentInstance.max_chat_id == chat_id,
         )
     )
+    agents = list(result.scalars().all())
+    if not agents:
+        return 0
     updated = 0
-    for agent in result.scalars().all():
-        if append_task_message(agent, text=text, author=author, message_id=message_id):
+    for agent in agents:
+        images = await _store_message_images(payload, agent.user_id, message_id)
+        if append_task_message(agent, text=text, author=author, message_id=message_id, images=images):
             updated += 1
+        else:
+            from app.services.upload_storage import delete_upload_bytes
+
+            for image in images:
+                delete_upload_bytes(image.get("storage_key"))
     return updated
 
 
@@ -136,22 +176,90 @@ def parse_task_result(raw: str) -> tuple[list[str], list[dict[str, Any]]]:
     return columns[:12], rows
 
 
+IMAGE_BATCH_LIMIT = 8
+
+
+def _batch_for_collect(pending: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    batch: list[dict[str, Any]] = []
+    image_count = 0
+    for item in pending[:BATCH_LIMIT]:
+        count = len(item.get("images") or [])
+        if count and image_count + count > IMAGE_BATCH_LIMIT:
+            break
+        batch.append(item)
+        image_count += count
+    return batch
+
+
+def _load_batch_images(messages: list[dict[str, Any]]) -> list[Any]:
+    import base64
+
+    from app.services.attachment_bundle import VisionImage
+    from app.services.upload_storage import load_upload_bytes
+
+    images: list[Any] = []
+    for item in messages:
+        for image in item.get("images") or []:
+            if not isinstance(image, dict):
+                continue
+            data = load_upload_bytes(str(image.get("storage_key") or ""))
+            if not data:
+                continue
+            media_type = str(image.get("media_type") or "image/jpeg")
+            images.append(
+                VisionImage(
+                    filename="task-image",
+                    media_type=media_type,
+                    data_base64=base64.b64encode(data).decode("ascii"),
+                )
+            )
+    return images
+
+
+def _delete_message_images(messages: list[dict[str, Any]]) -> None:
+    from app.services.upload_storage import delete_upload_bytes
+
+    for item in messages:
+        for image in item.get("images") or []:
+            if isinstance(image, dict):
+                delete_upload_bytes(str(image.get("storage_key") or ""))
+
+
+async def _complete_task_vision(prompt: str, images: list[Any]) -> str:
+    from app.core.config import get_settings
+    from app.services.deepseek import DeepSeekProvider
+
+    settings = get_settings()
+    if not settings.deepseek_configured:
+        raise ValueError("Разбор картинок сейчас недоступен")
+    provider = DeepSeekProvider(settings)
+    return await provider.complete_vision_text(
+        "Ты разбираешь сообщения и картинки и возвращаешь только JSON.",
+        prompt,
+        images,
+        max_tokens=2500,
+    )
+
+
 def _task_prompt(agent: AgentInstance, messages: list[dict[str, Any]]) -> str:
     cfg = _cfg(agent)
     instruction = str(cfg.get("task_instruction") or "").strip()
     columns = str(cfg.get("task_columns") or "").strip()
     lines = []
     for index, item in enumerate(messages, start=1):
+        image_count = len(item.get("images") or [])
+        image_note = f" | картинок: {image_count}" if image_count else ""
         lines.append(
             f"{index}. id={item.get('message_id') or '-'} | {item.get('author') or 'участник'} | "
-            f"{item.get('at') or ''} | {item.get('text') or ''}"
+            f"{item.get('at') or ''} | {item.get('text') or '(без текста)'}{image_note}"
         )
     columns_line = columns or "определи колонки сам по поручению"
     return (
         "Разбери сообщения группы по поручению. Верни только JSON без пояснений.\n"
         f"Поручение: {instruction}\n"
         f"Колонки: {columns_line}\n"
-        "Бери только сообщения, которые относятся к поручению. Не выдумывай значения. "
+        "Бери только сообщения и картинки, которые относятся к поручению. Не выдумывай значения. "
+        "Если остатки или другие данные есть на картинке, прочитай их с изображения. "
         "Если данных нет, не добавляй строку.\n"
         'Формат: {"columns":["..."],"rows":[{"колонка":"значение","_message_id":"id сообщения"}]}\n'
         "Сообщения:\n" + "\n".join(lines)
@@ -224,7 +332,7 @@ async def collect_task(
         reset_account_billing,
     )
 
-    pending = pending_messages(agent)[:BATCH_LIMIT]
+    pending = _batch_for_collect(pending_messages(agent))
     if not pending:
         cfg = _cfg(agent)
         nxt = next_task_run(
@@ -242,15 +350,20 @@ async def collect_task(
     limiter = RateLimiter(redis_client)
     token = bind_account_billing(user, limiter)
     try:
-        llm = await resolve_lite_llm(db, redis_client)
-        raw = await llm.complete_text(
-            [
-                {"role": "system", "content": "Ты разбираешь сообщения и возвращаешь только JSON."},
-                {"role": "user", "content": _task_prompt(agent, pending)},
-            ],
-            max_tokens=2500,
-            temperature=0.1,
-        )
+        prompt = _task_prompt(agent, pending)
+        images = _load_batch_images(pending)
+        if images:
+            raw = await _complete_task_vision(prompt, images)
+        else:
+            llm = await resolve_lite_llm(db, redis_client)
+            raw = await llm.complete_text(
+                [
+                    {"role": "system", "content": "Ты разбираешь сообщения и возвращаешь только JSON."},
+                    {"role": "user", "content": prompt},
+                ],
+                max_tokens=2500,
+                temperature=0.1,
+            )
         columns, rows = parse_task_result(raw)
     except AccountLimitExceeded:
         raise
@@ -285,6 +398,7 @@ async def collect_task(
     cfg["processed_message_ids"] = processed[-PROCESSED_LIMIT:]
     if columns:
         cfg["task_result_columns"] = columns
+    _delete_message_images(pending)
     cfg["task_last_collect_at"] = datetime.now(timezone.utc).isoformat()
     cfg["task_last_error"] = ""
     schedule = str(cfg.get("task_schedule") or "manual")

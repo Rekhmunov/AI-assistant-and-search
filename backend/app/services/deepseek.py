@@ -541,6 +541,20 @@ class DeepSeekProvider(PromptedLLMMixin, LLMProvider):
             raise YandexServiceError("gpt", "DeepSeek недоступен (сеть)") from e
         return self._text_from_completion(data)
 
+    async def complete_vision_text(
+        self,
+        system: str,
+        query: str,
+        vision_images: list[VisionImage],
+        *,
+        max_tokens: int = 2500,
+    ) -> str:
+        """Короткий vision-ответ по своему промпту, без поискового шаблона."""
+        if not self.configured:
+            return '{"columns":[],"rows":[]}'
+        messages = self._vision_messages(system, query, vision_images, [])
+        return await self._complete_openai_messages(messages, max_tokens=max_tokens, temperature=0.1)
+
     async def summarize_vision_for_search(
         self,
         query: str,

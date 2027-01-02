@@ -87,6 +87,7 @@ async def process_group_message_background(
                 text=effective_text or text,
                 author=author,
                 message_id=message_id_value,
+                payload=payload,
             )
             if interactive or count or task_count:
                 await db.commit()

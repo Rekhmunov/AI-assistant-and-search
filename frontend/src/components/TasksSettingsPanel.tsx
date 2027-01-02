@@ -230,7 +230,7 @@ export function TasksSettingsPanel({ threadId }: { threadId: string }) {
         <div className="rm-empty">
           <div className="rm-empty-text">Поручений пока нет</div>
           <div className="rm-empty-hint">
-            Добавьте бота в группу, сделайте его администратором и опишите, какие данные забирать из сообщений.
+            Добавьте бота в группу, сделайте его администратором и опишите, какие данные забирать из сообщений и картинок.
           </div>
         </div>
       ) : (
@@ -376,7 +376,7 @@ function TaskForm({
           rows={4}
           value={form.instruction}
           onChange={(e) => patch({ instruction: e.target.value })}
-          placeholder="Например: из ответов фирм забирай остатки и заноси в таблицу: фирма, позиция, количество."
+          placeholder="Например: из ответов фирм, в том числе с фото, забирай остатки и заноси в таблицу: фирма, позиция, количество."
         />
       </div>
       <div className="rm-field">

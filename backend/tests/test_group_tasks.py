@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
 
-from app.services.agent.group_tasks import next_task_run, parse_task_result
+from types import SimpleNamespace
+
+from app.services.agent.group_tasks import append_task_message, next_task_run, parse_task_result
 from app.services.xlsx_builder import build_report_xlsx_bytes
 
 
@@ -21,6 +23,19 @@ def test_next_task_run_weekly_friday():
     local = nxt.astimezone(timezone.utc)
     assert local.weekday() == 4
     assert next_task_run(schedule="manual", time_hm="18:00", weekday="fri", tz_name="Europe/Moscow", now=now) is None
+
+
+def test_image_only_message_is_kept():
+    agent = SimpleNamespace(config={})
+    saved = append_task_message(
+        agent,
+        text="",
+        author="Склад",
+        message_id="img-1",
+        images=[{"storage_key": "user/file.jpg", "media_type": "image/jpeg"}],
+    )
+    assert saved is True
+    assert agent.config["message_buffer"][0]["images"][0]["storage_key"] == "user/file.jpg"
 
 
 def test_task_xlsx_is_workbook():

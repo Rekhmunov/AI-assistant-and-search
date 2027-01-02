@@ -34,8 +34,8 @@ const TEMPLATE_META: Record<string, Omit<AgentTemplate, "id" | "title">> = {
     color: "#0ea5e9",
   },
   tasks: {
-    description: "Читает группу и собирает нужные данные из сообщений в таблицу",
-    badges: ["Группа MAX", "Свободное поручение", "Excel"],
+    description: "Читает сообщения и картинки в группе и собирает нужные данные в таблицу",
+    badges: ["Группа MAX", "Текст и фото", "Excel"],
     icon: <ClipboardList size={26} strokeWidth={1.8} />,
     color: "#0f766e",
   },

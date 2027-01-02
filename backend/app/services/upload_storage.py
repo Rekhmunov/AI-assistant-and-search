@@ -37,6 +37,18 @@ def _safe_path(storage_key: str) -> Path | None:
     return path
 
 
+def delete_upload_bytes(storage_key: str | None) -> None:
+    if not storage_key:
+        return
+    path = _safe_path(storage_key)
+    if path is None or not path.exists():
+        return
+    try:
+        path.unlink()
+    except OSError:
+        logger.warning("upload delete failed: %s", storage_key)
+
+
 def load_upload_bytes(storage_key: str | None) -> bytes | None:
     if not storage_key:
         return None
