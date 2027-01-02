@@ -109,16 +109,16 @@ export function UserThreadDebugPanel({ userId, thread }: Props) {
                     )}
                 </>
               ) : (
-                <p className="hint">Ответ не получен</p>
+                <p className="hint">Ответ не сохранён: поиск остановился до ответа модели.</p>
               )}
             </div>
           ))}
           {data &&
             data.turns.length > 0 &&
-            !data.turns.some((t) => t.assistant_message?.debug_trace) && (
-              <p className="error">
-                debug_trace пуст. Проверьте: backend обновлён и выполнена миграция{" "}
-                <code>alembic upgrade head</code>, затем сделайте новый поиск.
+            data.turns.every((t) => !t.assistant_message) && (
+              <p className="hint">
+                В этом диалоге нет ответа ассистента, поэтому расшифровки поиска нет. Так бывает, если
+                поиск остановился до ответа, например из‑за дневного лимита запросов.
               </p>
             )}
         </div>
@@ -142,8 +142,7 @@ function DebugTrace({ trace }: { trace: Record<string, unknown> | null }) {
       <div className="debug-trace debug-trace-empty">
         <div className="debug-block-title">Пайплайн Yandex</div>
         <p className="hint">
-          Нет сохранённой расшифровки (запрос до деплоя или миграция 006 не применена). Сделайте новый
-          поиск после обновления backend.
+          Для этого ответа расшифровка поиска не сохранена.
         </p>
       </div>
     );
@@ -156,6 +155,12 @@ function DebugTrace({ trace }: { trace: Record<string, unknown> | null }) {
   return (
     <div className="debug-trace">
       <div className="debug-block-title">Пайплайн Yandex</div>
+
+      {trace.stopped != null && (
+        <p className="hint">
+          Поиск остановлен: {String(trace.message || trace.reason || trace.stopped)}
+        </p>
+      )}
 
       {trace.llm_query != null && (
         <DebugBlock title="Запрос в LLM (нормализованный)" content={String(trace.llm_query)} />

@@ -219,6 +219,49 @@ class SearchFlowService:
     def _is_guest(self, user: User) -> bool:
         return bool(user.guest_key) and not user.email
 
+    async def _save_limit_stop(self, db: AsyncSession, exc: Exception) -> None:
+        """Сохраняет ответ о лимите, чтобы диалог и админка видели причину остановки."""
+        thread_id = getattr(self, "_search_thread_id", None)
+        if thread_id is None:
+            return
+        try:
+            await db.rollback()
+        except Exception:
+            pass
+        try:
+            result = await db.execute(
+                select(Message)
+                .where(Message.thread_id == thread_id)
+                .order_by(Message.created_at.desc())
+                .limit(1)
+            )
+            last = result.scalar_one_or_none()
+            if last is None or last.role != MessageRole.USER:
+                return
+            thread = await db.get(Thread, thread_id)
+            if thread is None:
+                return
+            code = getattr(exc, "code", "rate_limit")
+            message = getattr(exc, "message", str(exc))
+            db.add(
+                Message(
+                    thread_id=thread_id,
+                    role=MessageRole.ASSISTANT,
+                    content=message,
+                    debug_trace={
+                        "stopped": code,
+                        "message": message,
+                        "reason": "Дневной лимит запросов исчерпан, ответ модели не запускался.",
+                    },
+                )
+            )
+            thread.message_count = (thread.message_count or 0) + 2
+            thread.last_message_at = datetime.now(timezone.utc)
+            await db.commit()
+        except Exception:
+            logger.exception("Failed to persist limit stop for thread %s", thread_id)
+            await db.rollback()
+
     def _is_registered_free(self, user: User) -> bool:
         return user.plan == Plan.FREE and not self._is_guest(user)
 
@@ -241,6 +284,7 @@ class SearchFlowService:
             reset_account_billing,
         )
 
+        self._search_thread_id = None
         token = bind_account_billing(user, limiter, client_ip)
         try:
             try:
@@ -257,6 +301,7 @@ class SearchFlowService:
                 ):
                     yield event
             except AccountLimitExceeded as exc:
+                await self._save_limit_stop(db, exc)
                 yield sse_event("error", {"code": exc.code, "message": exc.message})
             except Exception:
                 await refund_account_requests()
@@ -644,6 +689,8 @@ class SearchFlowService:
             await db.flush()
             # Сохраняем тред до долгого поиска: при сбое rollback не должен «стирать» уже отданный thread_id.
             await db.commit()
+
+        self._search_thread_id = thread.id
 
         await set_search_pending(
             redis_client,

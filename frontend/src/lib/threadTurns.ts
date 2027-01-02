@@ -10,6 +10,14 @@ import { isAgentActivityLogContent } from "../components/AgentActivityLogPanel";
 import { answerHasText, normalizeAnswerText } from "./answerText";
 import { stripUserQueryDisplay } from "./userQueryDisplay";
 
+function limitErrorCode(content: string | null | undefined): string | undefined {
+  const text = (content || "").trim();
+  if (text.startsWith("На сегодня лимиты бесплатного поиска исчерпаны")) return "free_rate_limit";
+  if (text.startsWith("Гостевой поиск включает всего 5 запросов")) return "guest_rate_limit";
+  if (text.startsWith("Лимит поисков:")) return "rate_limit";
+  return undefined;
+}
+
 export type ThreadTurn = {
   key: string;
   /** UUID сообщения ассистента после done — для футера до смены key */
@@ -150,7 +158,8 @@ export function messagesToTurns(messages: Message[]): ThreadTurn[] {
           messageId: m.id,
           query: stripUserQueryDisplay(pendingUser.content),
           attachments: normalizeMessageAttachments(pendingUser.attachments),
-          answer: normalizeAnswerText(m.content),
+          answer: limitErrorCode(m.content) ? "" : normalizeAnswerText(m.content),
+          errorCode: limitErrorCode(m.content),
           sources: m.sources ?? [],
           images: m.images ?? [],
           followUps: (m.follow_up_questions ?? []).slice(0, 3),
