@@ -79,7 +79,16 @@ async def process_group_message_background(
                 author=author,
                 message_id_value=message_id_value,
             )
-            if interactive or count:
+            from app.services.agent.group_tasks import append_group_task_message
+
+            task_count = await append_group_task_message(
+                db,
+                chat_id=chat_id,
+                text=effective_text or text,
+                author=author,
+                message_id=message_id_value,
+            )
+            if interactive or count or task_count:
                 await db.commit()
     except Exception:
         logger.exception("MAX webhook group background failed chat=%s", chat_id)

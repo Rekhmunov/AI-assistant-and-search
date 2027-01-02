@@ -338,8 +338,9 @@ async def handle_agent_message(
     is_poster_hub = _template == "poster"
     is_scanner_hub = _template == "scanner"
     is_secretary_hub = _template == "secretary"
+    is_tasks_hub = _template == "tasks" and not agent_cfg.get("is_sub_task")
 
-    if is_reminder_hub or is_poster_hub or is_scanner_hub or is_secretary_hub:
+    if is_reminder_hub or is_poster_hub or is_scanner_hub or is_secretary_hub or is_tasks_hub:
         display_text = text.strip()
         user_msg = await _user_message(db, thread, display_text or "📎")
         if is_poster_hub:
@@ -348,6 +349,11 @@ async def handle_agent_message(
             reply_text = "Агент сканера документов больше недоступен."
         elif is_secretary_hub:
             reply_text = "Агент учёта затрат больше недоступен."
+        elif is_tasks_hub:
+            reply_text = (
+                "Управление поручениями доступно через форму выше ⬆️\n\n"
+                "Нажмите **+ Добавить**, выберите группу и напишите, что нужно забирать из сообщений."
+            )
         else:
             reply_text = (
                 "Управление напоминаниями доступно через форму выше ⬆️\n\n"

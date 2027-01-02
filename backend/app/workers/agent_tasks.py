@@ -40,6 +40,9 @@ async def _dispatch_agent_reminders_async() -> None:
             due = await get_due_reminders(db, limit=100)
             due_count = len(due)
             count = await dispatch_due_reminders(db, redis_client=redis_client, limit=50)
+            from app.services.agent.group_tasks import dispatch_due_tasks
+
+            await dispatch_due_tasks(db, redis_client, limit=20)
             await db.commit()
     except Exception:
         logger.exception("Celery dispatch_agent_reminders failed")

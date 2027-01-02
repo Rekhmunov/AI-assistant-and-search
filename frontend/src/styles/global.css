@@ -8976,6 +8976,10 @@ input[type="time"].rm-input::-webkit-calendar-picker-indicator {
 .rm-radio input { accent-color: var(--accent, #20808d); }
 .rm-schedule-fields { display: flex; flex-direction: column; gap: 0; min-width: 0; max-width: 100%; }
 .rm-form-actions { display: flex; gap: 10px; margin-top: 16px; }
+.task-table-wrap { margin-top: 10px; overflow-x: auto; max-width: 100%; }
+.task-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.task-table th, .task-table td { border: 1px solid var(--border, #d8e0e3); padding: 6px 8px; text-align: left; vertical-align: top; }
+.task-table th { background: var(--surface, #fff); font-weight: 600; }
 
 /* ── Secretary / shared agent panel utilities ── */
 .poster-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: var(--surface-hover, #f7fafb); border-bottom: 1px solid var(--border-subtle, #e8edf0); }

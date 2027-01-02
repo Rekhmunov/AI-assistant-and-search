@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Navigate, useNavigate } from "react-router-dom";
-import { Bell, Brain, ChevronRight } from "lucide-react";
+import { Bell, Brain, ChevronRight, ClipboardList } from "lucide-react";
 import { createAgentThreadWithTemplate } from "../api/client";
 import { MobilePageHeader } from "../components/MobilePageHeader";
 import { MobileNewThreadButton } from "../components/MobileNewThreadButton";
@@ -32,6 +32,12 @@ const TEMPLATE_META: Record<string, Omit<AgentTemplate, "id" | "title">> = {
     badges: ["Постоянная инструкция", "Любая роль", "Поиск"],
     icon: <Brain size={26} strokeWidth={1.8} />,
     color: "#0ea5e9",
+  },
+  tasks: {
+    description: "Читает группу и собирает нужные данные из сообщений в таблицу",
+    badges: ["Группа MAX", "Свободное поручение", "Excel"],
+    icon: <ClipboardList size={26} strokeWidth={1.8} />,
+    color: "#0f766e",
   },
 };
 

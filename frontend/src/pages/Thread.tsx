@@ -25,6 +25,7 @@ import { ImageGenStatusLine } from "../components/ImageGenStatusLine";
 import { DocGenStatusLine } from "../components/DocGenStatusLine";
 import { AgentActivityLogPanel } from "../components/AgentActivityLogPanel";
 import { ReminderSettingsPanel } from "../components/ReminderSettingsPanel";
+import { TasksSettingsPanel } from "../components/TasksSettingsPanel";
 import { ExpertSettingsPanel } from "../components/ExpertSettingsPanel";
 import { AgentThinkingPanel } from "../components/AgentThinkingPanel";
 import type { AgentThinkingEvent } from "../api/client";
@@ -1217,6 +1218,12 @@ export function Thread() {
           {isAgentThread && threadId && thread?.title?.startsWith("Напоминания") && (
             <div className="poster-settings-wrap">
               <ReminderSettingsPanel threadId={threadId} />
+            </div>
+          )}
+
+          {isAgentThread && threadId && thread?.title?.startsWith("Поручения") && (
+            <div className="poster-settings-wrap">
+              <TasksSettingsPanel threadId={threadId} />
             </div>
           )}
 

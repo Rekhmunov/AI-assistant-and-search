@@ -1799,3 +1799,300 @@ async def delete_reminder(
     await db.delete(sub_agent)
     await db.commit()
     return {"ok": True}
+
+
+def _task_out(agent: "AgentInstance") -> dict:
+    from app.services.agent.group_tasks import pending_messages, task_rows
+
+    cfg = dict(agent.config or {})
+    rows = task_rows(agent)
+    columns = [str(col) for col in (cfg.get("task_result_columns") or []) if str(col).strip()]
+    if not columns:
+        raw_columns = str(cfg.get("task_columns") or "")
+        columns = [part.strip() for part in raw_columns.split(",") if part.strip()]
+    return {
+        "id": str(agent.id),
+        "name": cfg.get("task_name") or "",
+        "instruction": cfg.get("task_instruction") or "",
+        "columns": cfg.get("task_columns") or "",
+        "result_columns": columns,
+        "max_chat_id": agent.max_chat_id,
+        "group_title": cfg.get("group_title") or "",
+        "schedule": cfg.get("task_schedule") or "manual",
+        "time": cfg.get("task_time") or "18:00",
+        "weekday": cfg.get("task_weekday") or "fri",
+        "timezone": cfg.get("timezone") or "Europe/Moscow",
+        "enabled": agent.status == "active",
+        "pending": len(pending_messages(agent)),
+        "row_count": len(rows),
+        "rows": rows[-30:],
+        "last_collect_at": cfg.get("task_last_collect_at") or "",
+        "last_error": cfg.get("task_last_error") or "",
+        "next_run_at": cfg.get("task_next_run_at") or "",
+    }
+
+
+async def _get_hub_and_task_agents(db: AsyncSession, thread_id: UUID, user: "User"):
+    from app.models.agent import AgentInstance
+
+    hub_agent, sub_agents = await _get_hub_and_reminder_agents(db, thread_id, user)
+    if str((hub_agent.config or {}).get("template") or "") != "tasks":
+        raise HTTPException(status_code=404, detail="Агент поручений не найден")
+    tasks = [agent for agent in sub_agents if (agent.config or {}).get("is_sub_task")]
+    return hub_agent, tasks
+
+
+def _apply_task_schedule(cfg: dict) -> None:
+    from app.services.agent.group_tasks import next_task_run
+
+    schedule = str(cfg.get("task_schedule") or "manual")
+    if schedule not in {"manual", "daily", "weekly"}:
+        schedule = "manual"
+    cfg["task_schedule"] = schedule
+    nxt = next_task_run(
+        schedule=schedule,
+        time_hm=str(cfg.get("task_time") or "18:00"),
+        weekday=str(cfg.get("task_weekday") or "fri"),
+        tz_name=str(cfg.get("timezone") or "Europe/Moscow"),
+    )
+    cfg["task_next_run_at"] = nxt.isoformat() if nxt else ""
+
+
+@router.get("/threads/{thread_id}/task-groups")
+async def list_task_groups(
+    thread_id: UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
+):
+    from app.services.agent.reminder_groups import list_reminder_groups
+    from app.services.bot import MaxBotService
+
+    require_agent_eligible(user)
+    await _get_hub_and_task_agents(db, thread_id, user)
+    if not user.max_user_id:
+        return {"groups": [], "hint": "Привяжите аккаунт MAX в профиле, чтобы выбрать группу."}
+    groups = await list_reminder_groups(db, user, MaxBotService())
+    hint = ""
+    if not groups:
+        hint = (
+            "Нет групп, где вы и бот сейчас администраторы. "
+            "Добавьте бота в группу, сделайте его администратором и откройте форму снова."
+        )
+    return {"groups": groups, "hint": hint}
+
+
+@router.get("/threads/{thread_id}/tasks")
+async def list_tasks(
+    thread_id: UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
+):
+    require_agent_eligible(user)
+    _hub, tasks = await _get_hub_and_task_agents(db, thread_id, user)
+    return {"tasks": [_task_out(agent) for agent in tasks]}
+
+
+@router.post("/threads/{thread_id}/tasks")
+async def create_task(
+    thread_id: UUID,
+    body: dict,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
+):
+    from sqlalchemy.orm.attributes import flag_modified
+    from app.models.agent import AgentInstance, AgentStatus
+    from app.models.thread import ThreadType
+    from app.services.agent.group_tasks import INSTRUCTION_LIMIT, TASK_ROLE
+    from app.services.bot import MaxBotService
+    from app.services.thread_factory import create_thread, next_agent_seq
+
+    require_agent_eligible(user)
+    hub_agent, existing = await _get_hub_and_task_agents(db, thread_id, user)
+    if len(existing) >= 20:
+        raise HTTPException(status_code=422, detail="Можно создать не больше 20 поручений.")
+
+    instruction = str(body.get("instruction") or "").strip()
+    if not instruction:
+        raise HTTPException(status_code=422, detail="Напишите, что поручить агенту.")
+    max_chat_id = _parse_max_chat_id(body.get("max_chat_id"))
+    if not max_chat_id:
+        raise HTTPException(status_code=422, detail="Выберите группу.")
+    await _check_group_reminder_ownership(MaxBotService(), user, max_chat_id)
+
+    seq = await next_agent_seq(db, user.id)
+    sub_thread = await create_thread(
+        db,
+        user_id=user.id,
+        title=f"Поручение {seq}",
+        thread_type=ThreadType.AGENT,
+        agent_seq=seq,
+    )
+    cfg = {
+        "template": "tasks",
+        "is_sub_task": True,
+        "parent_hub_id": str(hub_agent.id),
+        "task_name": str(body.get("name") or "").strip()[:60],
+        "task_instruction": instruction[:INSTRUCTION_LIMIT],
+        "task_columns": str(body.get("columns") or "").strip()[:300],
+        "task_schedule": str(body.get("schedule") or "manual"),
+        "task_time": str(body.get("time") or "18:00"),
+        "task_weekday": str(body.get("weekday") or "fri"),
+        "timezone": _validate_reminder_timezone(str(body.get("timezone") or "Europe/Moscow")),
+        "group_title": str(body.get("group_title") or "").strip()[:120],
+        "message_buffer": [],
+        "processed_message_ids": [],
+    }
+    _apply_task_schedule(cfg)
+    sub_agent = AgentInstance(
+        thread_id=sub_thread.id,
+        user_id=user.id,
+        max_user_id=int(user.max_user_id) if user.max_user_id else 0,
+        status=AgentStatus.ACTIVE.value,
+        role=TASK_ROLE,
+        config=cfg,
+        max_chat_id=max_chat_id,
+        instruction_text=instruction[:INSTRUCTION_LIMIT],
+    )
+    db.add(sub_agent)
+
+    hub_cfg = dict(hub_agent.config or {})
+    if hub_cfg.pop("is_new", None) is not None:
+        hub_agent.config = hub_cfg
+        flag_modified(hub_agent, "config")
+    if hub_agent.status != AgentStatus.ACTIVE.value:
+        hub_agent.status = AgentStatus.ACTIVE.value
+
+    await db.commit()
+    await db.refresh(sub_agent)
+    return _task_out(sub_agent)
+
+
+@router.patch("/threads/{thread_id}/tasks/{task_agent_id}")
+async def update_task(
+    thread_id: UUID,
+    task_agent_id: UUID,
+    body: dict,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
+):
+    from sqlalchemy.orm.attributes import flag_modified
+    from app.models.agent import AgentStatus
+    from app.services.agent.group_tasks import INSTRUCTION_LIMIT
+    from app.services.bot import MaxBotService
+
+    require_agent_eligible(user)
+    _hub, tasks = await _get_hub_and_task_agents(db, thread_id, user)
+    agent = next((item for item in tasks if item.id == task_agent_id), None)
+    if not agent:
+        raise HTTPException(status_code=404, detail="Поручение не найдено")
+    cfg = dict(agent.config or {})
+    if "name" in body:
+        cfg["task_name"] = str(body.get("name") or "").strip()[:60]
+    if "instruction" in body:
+        instruction = str(body.get("instruction") or "").strip()
+        if not instruction:
+            raise HTTPException(status_code=422, detail="Напишите, что поручить агенту.")
+        cfg["task_instruction"] = instruction[:INSTRUCTION_LIMIT]
+        agent.instruction_text = cfg["task_instruction"]
+    if "columns" in body:
+        cfg["task_columns"] = str(body.get("columns") or "").strip()[:300]
+    if "schedule" in body:
+        cfg["task_schedule"] = str(body.get("schedule") or "manual")
+    if "time" in body:
+        cfg["task_time"] = str(body.get("time") or "18:00")
+    if "weekday" in body:
+        cfg["task_weekday"] = str(body.get("weekday") or "fri")
+    if "timezone" in body:
+        cfg["timezone"] = _validate_reminder_timezone(str(body.get("timezone") or "Europe/Moscow"))
+    if "max_chat_id" in body:
+        max_chat_id = _parse_max_chat_id(body.get("max_chat_id"))
+        if not max_chat_id:
+            raise HTTPException(status_code=422, detail="Выберите группу.")
+        await _check_group_reminder_ownership(MaxBotService(), user, max_chat_id)
+        agent.max_chat_id = max_chat_id
+        cfg["group_title"] = str(body.get("group_title") or cfg.get("group_title") or "").strip()[:120]
+    if "enabled" in body:
+        agent.status = AgentStatus.ACTIVE.value if body.get("enabled") else AgentStatus.PAUSED.value
+    _apply_task_schedule(cfg)
+    agent.config = cfg
+    flag_modified(agent, "config")
+    await db.commit()
+    await db.refresh(agent)
+    return _task_out(agent)
+
+
+@router.delete("/threads/{thread_id}/tasks/{task_agent_id}")
+async def delete_task(
+    thread_id: UUID,
+    task_agent_id: UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
+):
+    from datetime import datetime, timezone as _tz
+
+    require_agent_eligible(user)
+    _hub, tasks = await _get_hub_and_task_agents(db, thread_id, user)
+    agent = next((item for item in tasks if item.id == task_agent_id), None)
+    if not agent:
+        raise HTTPException(status_code=404, detail="Поручение не найдено")
+    sub_thread = await db.get(Thread, agent.thread_id)
+    if sub_thread:
+        sub_thread.deleted_at = datetime.now(_tz.utc)
+    await db.delete(agent)
+    await db.commit()
+    return {"ok": True}
+
+
+@router.post("/threads/{thread_id}/tasks/{task_agent_id}/collect")
+async def collect_task_endpoint(
+    thread_id: UUID,
+    task_agent_id: UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
+    redis_client=Depends(get_redis),
+):
+    from app.services.agent.group_tasks import collect_task
+    from app.services.usage_billing import AccountLimitExceeded
+
+    require_agent_eligible(user)
+    _hub, tasks = await _get_hub_and_task_agents(db, thread_id, user)
+    agent = next((item for item in tasks if item.id == task_agent_id), None)
+    if not agent:
+        raise HTTPException(status_code=404, detail="Поручение не найдено")
+    try:
+        result = await collect_task(db, agent, user, redis_client)
+    except AccountLimitExceeded as exc:
+        raise HTTPException(status_code=429, detail=exc.message) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Не удалось разобрать сообщения.") from exc
+    await db.commit()
+    await db.refresh(agent)
+    payload = _task_out(agent)
+    payload["collect"] = result
+    return payload
+
+
+@router.get("/threads/{thread_id}/tasks/{task_agent_id}/xlsx")
+async def download_task_xlsx(
+    thread_id: UUID,
+    task_agent_id: UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
+):
+    from io import BytesIO
+    from app.services.agent.group_tasks import task_xlsx_bytes
+
+    require_agent_eligible(user)
+    _hub, tasks = await _get_hub_and_task_agents(db, thread_id, user)
+    agent = next((item for item in tasks if item.id == task_agent_id), None)
+    if not agent:
+        raise HTTPException(status_code=404, detail="Поручение не найдено")
+    data = task_xlsx_bytes(agent)
+    filename = "poruchenie.xlsx"
+    return StreamingResponse(
+        BytesIO(data),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
