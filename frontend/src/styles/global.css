@@ -1872,6 +1872,11 @@ body:has(.page-thread) {
   background: var(--surface-hover);
 }
 
+.composer-voice-status {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  color: var(--text-muted, #5c6b73);
+}
 .composer-icon.recording {
   color: #e53935;
   background: rgba(229, 57, 53, 0.16);

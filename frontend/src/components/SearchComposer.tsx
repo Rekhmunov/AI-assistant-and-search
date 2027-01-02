@@ -203,9 +203,14 @@ export function SearchComposer({
     setUploadSuggestPro(false);
   };
 
+  const valueRef = useRef(value);
+  valueRef.current = value;
+
   const voice = useVoiceInput(
     (text) => {
-      const nextValue = value ? `${value} ${text}` : text;
+      const current = valueRef.current;
+      const nextValue = current ? `${current} ${text}` : text;
+      valueRef.current = nextValue;
       onChange(nextValue);
       if (isMobileFocusLayout && nextValue.trim()) {
         engageMobileComposer();
@@ -687,6 +692,9 @@ export function SearchComposer({
         <div className="composer-drop-overlay" aria-hidden>
           <span className="composer-drop-label">Перетащите файл сюда</span>
         </div>
+      )}
+      {voice.state === "recording" && (
+        <p className="composer-voice-status">Слушаю… текст появляется по мере записи</p>
       )}
       {(uploadError || voice.error || agentError) && (
         <div className="composer-error-wrap">

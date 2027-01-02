@@ -6,7 +6,8 @@ import { isMaxWavCaptureSupported, MaxWavRecorder } from "../lib/maxWavRecorder"
 
 type VoiceState = "idle" | "recording" | "transcribing";
 
-const MAX_RECORD_MS = 90_000;
+const MAX_RECORD_MS = 5 * 60_000;
+const PARTIAL_CHUNK_MS = 4_000;
 
 function getSpeechRecognitionCtor(): (new () => SpeechRecognition) | null {
   if (typeof window === "undefined") return null;
@@ -151,11 +152,18 @@ export function useVoiceInput(onText: (text: string) => void, token: string | nu
   const startedAtRef = useRef(0);
   const userStopRef = useRef(false);
   const autoStopTimerRef = useRef<number | null>(null);
+  const partialTimerRef = useRef<number | null>(null);
+  const partialQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const partialTextRef = useRef(false);
 
   const clearAutoStop = useCallback(() => {
     if (autoStopTimerRef.current !== null) {
       window.clearTimeout(autoStopTimerRef.current);
       autoStopTimerRef.current = null;
+    }
+    if (partialTimerRef.current !== null) {
+      window.clearInterval(partialTimerRef.current);
+      partialTimerRef.current = null;
     }
   }, []);
 
@@ -192,6 +200,51 @@ export function useVoiceInput(onText: (text: string) => void, token: string | nu
       setState("idle");
     },
     [onText, releaseMic],
+  );
+
+  const transcribeChunk = useCallback(
+    async (blob: Blob, mimeHint: string, opts?: { final?: boolean }) => {
+      const elapsed = Date.now() - startedAtRef.current;
+      if (opts?.final) setState("transcribing");
+      try {
+        const res = await transcribeVoice(token, blob, mimeHint);
+        const text = res.text.trim();
+        if (text) {
+          partialTextRef.current = true;
+          onText(text);
+          setError(null);
+        } else if (opts?.final && !partialTextRef.current) {
+          setError(t("voiceNoSpeech"));
+        }
+      } catch (e) {
+        const message = e instanceof Error ? e.message : t("voiceRecognizeFailed");
+        void reportVoiceClient({
+          event: opts?.final ? "upload_error" : "partial_error",
+          bytes: blob.size,
+          platform: getMaxPlatform(),
+          max_webapp: isMaxWebApp(),
+          mime: mimeHint || blob.type,
+          elapsed_ms: elapsed,
+          error: message,
+        });
+        setError(
+          partialTextRef.current
+            ? "Часть записи уже в поле. Последний фрагмент распознать не удалось."
+            : message,
+        );
+      }
+    },
+    [onText, token],
+  );
+
+  const enqueueChunk = useCallback(
+    (blob: Blob, mimeHint: string, opts?: { final?: boolean }) => {
+      partialQueueRef.current = partialQueueRef.current
+        .catch(() => undefined)
+        .then(() => transcribeChunk(blob, mimeHint, opts));
+      return partialQueueRef.current;
+    },
+    [transcribeChunk],
   );
 
   const uploadRecording = useCallback(
@@ -261,7 +314,12 @@ export function useVoiceInput(onText: (text: string) => void, token: string | nu
         const blob = await wavRec.stop();
         const elapsed = Date.now() - startedAtRef.current;
         recordingRef.current = false;
-        if (blob.size === 0 || elapsed < 200) {
+        if (blob.size > 0 && elapsed >= 200) {
+          await enqueueChunk(blob, "audio/wav", { final: true });
+        } else {
+          await partialQueueRef.current.catch(() => undefined);
+        }
+        if (!partialTextRef.current && (blob.size === 0 || elapsed < 200)) {
           void reportVoiceClient({
             event: "empty_wav",
             bytes: blob.size,
@@ -271,10 +329,9 @@ export function useVoiceInput(onText: (text: string) => void, token: string | nu
             elapsed_ms: elapsed,
           });
           setError(t("voiceNoSpeech"));
-          setState("idle");
-          return;
         }
-        await uploadRecording(blob, "audio/wav");
+        releaseMic();
+        setState("idle");
       } catch (e) {
         recordingRef.current = false;
         releaseMic();
@@ -282,7 +339,7 @@ export function useVoiceInput(onText: (text: string) => void, token: string | nu
         setState("idle");
       }
     })();
-  }, [clearAutoStop, releaseMic, uploadRecording]);
+  }, [clearAutoStop, enqueueChunk, releaseMic]);
 
   const stopServerRecording = useCallback(() => {
     if (!recordingRef.current) return;
@@ -337,6 +394,8 @@ export function useVoiceInput(onText: (text: string) => void, token: string | nu
   const startMaxWavRecording = useCallback(async () => {
     setError(null);
     userStopRef.current = false;
+    partialTextRef.current = false;
+    partialQueueRef.current = Promise.resolve();
     releaseMic();
 
     try {
@@ -346,6 +405,11 @@ export function useVoiceInput(onText: (text: string) => void, token: string | nu
       recordingRef.current = true;
       startedAtRef.current = Date.now();
       setState("recording");
+      partialTimerRef.current = window.setInterval(() => {
+        if (!recordingRef.current) return;
+        const chunk = wavRecorderRef.current?.takeChunk() ?? null;
+        if (chunk && chunk.size > 0) void enqueueChunk(chunk, "audio/wav");
+      }, PARTIAL_CHUNK_MS);
       autoStopTimerRef.current = window.setTimeout(() => {
         if (recordingRef.current) stopMaxWavRecording();
       }, MAX_RECORD_MS);
@@ -355,7 +419,7 @@ export function useVoiceInput(onText: (text: string) => void, token: string | nu
       setState("idle");
       setError(mapVoiceStartError(err));
     }
-  }, [releaseMic, stopMaxWavRecording]);
+  }, [enqueueChunk, releaseMic, stopMaxWavRecording]);
 
   const startServerRecording = useCallback(async () => {
     setError(null);

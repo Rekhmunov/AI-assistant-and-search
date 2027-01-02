@@ -51,6 +51,18 @@ export class MaxWavRecorder {
     this.silentGain.connect(this.ctx.destination);
   }
 
+  /** Забирает уже записанный кусок, микрофон при этом продолжает писать. */
+  takeChunk(minSeconds = 0.8): Blob | null {
+    const samples = this.drainSamples();
+    if (samples.length < this.sampleRate * minSeconds) {
+      if (samples.length > 0) this.buffers.unshift(samples);
+      return null;
+    }
+    if (!hasSpeech(samples)) return null;
+    const pcm = this.resampleToTarget(samples, this.sampleRate);
+    return encodeWav(pcm, TARGET_SAMPLE_RATE);
+  }
+
   async stop(): Promise<Blob> {
     const samples = this.drainSamples();
     this.cleanup();
@@ -112,6 +124,15 @@ export class MaxWavRecorder {
     void this.ctx?.close();
     this.ctx = null;
   }
+}
+
+function hasSpeech(samples: Float32Array): boolean {
+  let peak = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const value = Math.abs(samples[i]);
+    if (value > peak) peak = value;
+  }
+  return peak >= 0.02;
 }
 
 function encodeWav(samples: Float32Array, sampleRate: number): Blob {
