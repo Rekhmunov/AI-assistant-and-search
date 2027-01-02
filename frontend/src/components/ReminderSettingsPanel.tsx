@@ -81,6 +81,16 @@ function tomorrowDate(): string {
   return d.toISOString().slice(0, 10); // YYYY-MM-DD
 }
 
+/** Приводит время к HH:MM. Пустая или битая строка даёт пустой результат. */
+function normalizeReminderTime(value: string): string {
+  const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec((value || "").trim());
+  if (!match) return "";
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return "";
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
 const defaultForm = (): FormState => ({
   name: "",
   text: "",
@@ -109,13 +119,6 @@ function formatNextRun(nextRunAt: string | null): string {
   }
 }
 
-
-// Preset time options every 30 minutes
-const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
-  const h = Math.floor(i / 2).toString().padStart(2, "0");
-  const m = i % 2 === 0 ? "00" : "30";
-  return `${h}:${m}`;
-});
 
 // Pre-set interval options
 const INTERVAL_OPTIONS = [
@@ -170,23 +173,17 @@ function ScheduleFields({
         </div>
       )}
 
-      {/* Time as dropdown — for all types except interval */}
+      {/* Time with minute precision — for all types except interval */}
       {stype !== "interval" && (
         <div className="rm-field">
           <label className="rm-label">Время</label>
-          <select
-            className="rm-select"
-            value={TIME_OPTIONS.includes(form.time) ? form.time : form.time}
+          <input
+            type="time"
+            className="rm-input"
+            step={60}
+            value={normalizeReminderTime(form.time)}
             onChange={(e) => onChange({ time: e.target.value })}
-          >
-            {/* Include custom value if not in presets */}
-            {!TIME_OPTIONS.includes(form.time) && form.time && (
-              <option value={form.time}>{form.time}</option>
-            )}
-            {TIME_OPTIONS.map((t) => (
-              <option key={t} value={t}>{t}</option>
-            ))}
-          </select>
+          />
         </div>
       )}
 
@@ -265,7 +262,11 @@ function ReminderForm({
   threadId: string;
   token: string | null;
 }) {
-  const [form, setForm] = useState<FormState>({ ...defaultForm(), ...(initial || {}) });
+  const [form, setForm] = useState<FormState>(() => {
+    const next = { ...defaultForm(), ...(initial || {}) };
+    next.time = normalizeReminderTime(next.time) || "09:00";
+    return next;
+  });
   const patch = (p: Partial<FormState>) => setForm((f) => ({ ...f, ...p }));
   const [groups, setGroups] = useState<ReminderGroup[]>([]);
   const [groupsHint, setGroupsHint] = useState("");
@@ -309,6 +310,7 @@ function ReminderForm({
 
   const canSave =
     form.text.trim().length > 0 &&
+    (form.schedule_type === "interval" || Boolean(normalizeReminderTime(form.time))) &&
     (form.delivery_mode !== "group" || Boolean(form.max_chat_id));
 
   return (
@@ -409,7 +411,7 @@ function ReminderForm({
         <button
           className="rm-btn rm-btn--primary"
           disabled={!canSave || saving}
-          onClick={() => onSave(form)}
+          onClick={() => onSave({ ...form, time: normalizeReminderTime(form.time) || form.time })}
         >
           {saving ? "Сохраняем..." : "Сохранить"}
         </button>
