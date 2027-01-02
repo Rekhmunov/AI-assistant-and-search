@@ -205,11 +205,13 @@ export function SearchComposer({
 
   const valueRef = useRef(value);
   valueRef.current = value;
+  const voiceBaseRef = useRef<string | null>(null);
 
   const voice = useVoiceInput(
     (text) => {
-      const current = valueRef.current;
-      const nextValue = current ? `${current} ${text}` : text;
+      if (voiceBaseRef.current == null) voiceBaseRef.current = valueRef.current;
+      const base = voiceBaseRef.current.trim();
+      const nextValue = base ? `${base} ${text}` : text;
       valueRef.current = nextValue;
       onChange(nextValue);
       if (isMobileFocusLayout && nextValue.trim()) {
@@ -218,6 +220,10 @@ export function SearchComposer({
     },
     token,
   );
+
+  useEffect(() => {
+    if (voice.state === "idle") voiceBaseRef.current = null;
+  }, [voice.state]);
 
   const voiceActive = voice.state !== "idle";
   const composerExpanded = isMobileFocusLayout
@@ -694,7 +700,7 @@ export function SearchComposer({
         </div>
       )}
       {voice.state === "recording" && (
-        <p className="composer-voice-status">Слушаю… текст появляется по мере записи</p>
+        <p className="composer-voice-status">Слушаю… текст появляется в поле по мере записи</p>
       )}
       {(uploadError || voice.error || agentError) && (
         <div className="composer-error-wrap">

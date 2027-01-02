@@ -21,9 +21,9 @@ function preferServerStt(): boolean {
   return !getSpeechRecognitionCtor();
 }
 
-/** В MAX WebView MediaRecorder ненадёжен — пишем PCM/WAV через Web Audio. */
-function useMaxWavCapture(): boolean {
-  return isMaxWebApp() && isMaxWavCaptureSupported();
+/** В приложении MediaRecorder бывает ненадёжен — пишем PCM/WAV через Web Audio. */
+function useWavCapture(): boolean {
+  return isMaxWavCaptureSupported();
 }
 
 function preferMp4Recording(): boolean {
@@ -155,6 +155,7 @@ export function useVoiceInput(onText: (text: string) => void, token: string | nu
   const partialTimerRef = useRef<number | null>(null);
   const partialQueueRef = useRef<Promise<void>>(Promise.resolve());
   const partialTextRef = useRef(false);
+  const sessionTextRef = useRef("");
 
   const clearAutoStop = useCallback(() => {
     if (autoStopTimerRef.current !== null) {
@@ -211,7 +212,10 @@ export function useVoiceInput(onText: (text: string) => void, token: string | nu
         const text = res.text.trim();
         if (text) {
           partialTextRef.current = true;
-          onText(text);
+          sessionTextRef.current = sessionTextRef.current
+            ? `${sessionTextRef.current} ${text}`
+            : text;
+          onText(sessionTextRef.current);
           setError(null);
         } else if (opts?.final && !partialTextRef.current) {
           setError(t("voiceNoSpeech"));
@@ -395,6 +399,7 @@ export function useVoiceInput(onText: (text: string) => void, token: string | nu
     setError(null);
     userStopRef.current = false;
     partialTextRef.current = false;
+    sessionTextRef.current = "";
     partialQueueRef.current = Promise.resolve();
     releaseMic();
 
@@ -426,7 +431,7 @@ export function useVoiceInput(onText: (text: string) => void, token: string | nu
     userStopRef.current = false;
     chunksRef.current = [];
 
-    if (useMaxWavCapture()) {
+    if (useWavCapture()) {
       try {
         await startMaxWavRecording();
         return;
@@ -559,6 +564,7 @@ export function useVoiceInput(onText: (text: string) => void, token: string | nu
     setError(null);
     userStopRef.current = false;
     transcriptRef.current = "";
+    partialTextRef.current = false;
 
     if (navigator.mediaDevices?.getUserMedia) {
       try {
@@ -586,20 +592,29 @@ export function useVoiceInput(onText: (text: string) => void, token: string | nu
     const rec = new SR();
     rec.lang = "ru-RU";
     rec.continuous = true;
-    rec.interimResults = false;
+    rec.interimResults = true;
     rec.maxAlternatives = 1;
 
     recognitionRef.current = rec;
     recordingRef.current = true;
     startedAtRef.current = Date.now();
     setState("recording");
+    const committedBeforeRestart = transcriptRef.current.trim();
 
     rec.onresult = (ev: SpeechRecognitionEvent) => {
-      const chunk = collectFinalTranscript(ev);
-      if (chunk) {
-        transcriptRef.current = transcriptRef.current
-          ? `${transcriptRef.current} ${chunk}`
-          : chunk;
+      let finalText = "";
+      let interim = "";
+      for (let i = 0; i < ev.results.length; i++) {
+        const piece = ev.results[i][0]?.transcript ?? "";
+        if (ev.results[i].isFinal) finalText += piece;
+        else interim += piece;
+      }
+      const finals = [committedBeforeRestart, finalText.trim()].filter(Boolean).join(" ");
+      transcriptRef.current = finals;
+      const shown = [finals, interim.trim()].filter(Boolean).join(" ");
+      if (shown) {
+        partialTextRef.current = true;
+        onText(shown);
       }
     };
 
@@ -655,7 +670,7 @@ export function useVoiceInput(onText: (text: string) => void, token: string | nu
         }
         return;
       }
-      finishBrowserSession({ showNoSpeech: userStopRef.current });
+      finishBrowserSession({ showNoSpeech: userStopRef.current && !partialTextRef.current });
     };
 
     try {
