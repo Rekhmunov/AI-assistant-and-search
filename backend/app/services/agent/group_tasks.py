@@ -38,6 +38,38 @@ def _save_cfg(agent: AgentInstance, cfg: dict[str, Any]) -> None:
         flag_modified(agent, "config")
 
 
+def task_chat_ids(agent: AgentInstance) -> list[int]:
+    cfg = _cfg(agent)
+    ids: list[int] = []
+    for raw in cfg.get("max_chat_ids") or []:
+        try:
+            chat_id = int(raw)
+        except (TypeError, ValueError):
+            continue
+        if chat_id not in ids:
+            ids.append(chat_id)
+    if agent.max_chat_id and int(agent.max_chat_id) not in ids:
+        ids.append(int(agent.max_chat_id))
+    return ids
+
+
+def task_group_title(agent: AgentInstance, chat_id: int | None) -> str:
+    cfg = _cfg(agent)
+    titles = cfg.get("group_titles") if isinstance(cfg.get("group_titles"), dict) else {}
+    if chat_id is not None and str(chat_id) in titles:
+        return str(titles[str(chat_id)])
+    return str(cfg.get("group_title") or "")
+
+
+def message_key(chat_id: int | None, message_id: str | None) -> str:
+    mid = (message_id or "").strip()
+    if not mid:
+        return ""
+    if chat_id is None:
+        return mid
+    return f"{int(chat_id)}:{mid}"
+
+
 def append_task_message(
     agent: AgentInstance,
     *,
@@ -45,6 +77,8 @@ def append_task_message(
     author: str,
     message_id: str | None,
     images: list[dict[str, str]] | None = None,
+    chat_id: int | None = None,
+    group_title: str = "",
 ) -> bool:
     """Кладёт сообщение в буфер поручения. Модель здесь не вызывается."""
     clean = (text or "").strip()
@@ -54,11 +88,14 @@ def append_task_message(
     cfg = _cfg(agent)
     buffer = list(cfg.get("message_buffer") or [])
     mid = (message_id or "").strip()
-    if mid and any(str(item.get("message_id") or "") == mid for item in buffer):
+    key = message_key(chat_id, mid)
+    if key and any(message_key(item.get("chat_id"), item.get("message_id")) == key for item in buffer):
         return False
     buffer.append(
         {
             "message_id": mid,
+            "chat_id": chat_id,
+            "group_title": (group_title or "")[:120],
             "author": (author or "")[:120],
             "text": clean[:2000],
             "images": saved_images[:4],
@@ -109,16 +146,23 @@ async def append_group_task_message(
         select(AgentInstance).where(
             AgentInstance.status == AgentStatus.ACTIVE.value,
             AgentInstance.role == TASK_ROLE,
-            AgentInstance.max_chat_id == chat_id,
         )
     )
-    agents = list(result.scalars().all())
+    agents = [agent for agent in result.scalars().all() if chat_id in task_chat_ids(agent)]
     if not agents:
         return 0
     updated = 0
     for agent in agents:
         images = await _store_message_images(payload, agent.user_id, message_id)
-        if append_task_message(agent, text=text, author=author, message_id=message_id, images=images):
+        if append_task_message(
+            agent,
+            text=text,
+            author=author,
+            message_id=message_id,
+            images=images,
+            chat_id=chat_id,
+            group_title=task_group_title(agent, chat_id),
+        ):
             updated += 1
         else:
             from app.services.upload_storage import delete_upload_bytes
@@ -135,7 +179,7 @@ def pending_messages(agent: AgentInstance) -> list[dict[str, Any]]:
     for item in cfg.get("message_buffer") or []:
         if not isinstance(item, dict):
             continue
-        mid = str(item.get("message_id") or "")
+        mid = message_key(item.get("chat_id"), item.get("message_id")) or str(item.get("message_id") or "")
         if mid and mid in processed:
             continue
         pending.append(item)
@@ -244,21 +288,26 @@ async def _complete_task_vision(prompt: str, images: list[Any]) -> str:
 def _task_prompt(agent: AgentInstance, messages: list[dict[str, Any]]) -> str:
     cfg = _cfg(agent)
     instruction = str(cfg.get("task_instruction") or "").strip()
+    rules = str(cfg.get("task_rules") or "").strip()
     columns = str(cfg.get("task_columns") or "").strip()
     lines = []
     for index, item in enumerate(messages, start=1):
         image_count = len(item.get("images") or [])
         image_note = f" | картинок: {image_count}" if image_count else ""
         lines.append(
-            f"{index}. id={item.get('message_id') or '-'} | {item.get('author') or 'участник'} | "
-            f"{item.get('at') or ''} | {item.get('text') or '(без текста)'}{image_note}"
+            f"{index}. id={message_key(item.get('chat_id'), item.get('message_id')) or item.get('message_id') or '-'} | группа={item.get('group_title') or '-'} | "
+            f"{item.get('author') or 'участник'} | {item.get('at') or ''} | "
+            f"{item.get('text') or '(без текста)'}{image_note}"
         )
     columns_line = columns or "определи колонки сам по поручению"
     return (
         "Разбери сообщения группы по поручению. Верни только JSON без пояснений.\n"
         f"Поручение: {instruction}\n"
+        f"Как читать и что записывать: {rules or 'следуй поручению'}\n"
         f"Колонки: {columns_line}\n"
-        "Бери только сообщения и картинки, которые относятся к поручению. Не выдумывай значения. "
+        "Сообщения могут быть из разных групп и в разных форматах. "
+        "Бери только то, что относится к поручению. Не выдумывай значения. "
+        "Если на одной картинке несколько позиций, юрлиц или вариантов товара, сделай отдельную строку на каждую. "
         "Если остатки или другие данные есть на картинке, прочитай их с изображения. "
         "Если данных нет, не добавляй строку.\n"
         'Формат: {"columns":["..."],"rows":[{"колонка":"значение","_message_id":"id сообщения"}]}\n'
@@ -374,29 +423,47 @@ async def collect_task(
         reset_account_billing(token)
 
     cfg = _cfg(agent)
-    known_ids = {
-        str(row.get("_message_id") or "")
-        for row in task_rows(agent)
-        if row.get("_message_id")
-    }
+    processed_before = {str(item) for item in (cfg.get("processed_message_ids") or []) if item}
+    by_message = {}
+    for item in pending:
+        raw_id = str(item.get("message_id") or "")
+        composite = message_key(item.get("chat_id"), raw_id)
+        if composite:
+            by_message[composite] = item
+        if raw_id and raw_id not in by_message:
+            by_message[raw_id] = item
     added = 0
     for row in rows:
         mid = str(row.get("_message_id") or "")
-        if mid and mid in known_ids:
-            continue
-        store_record(agent, "rows", row, author=str(row.get("author") or ""), chat_id=agent.max_chat_id)
-        if mid:
-            known_ids.add(mid)
+        source = by_message.get(mid)
+        if source:
+            key = message_key(source.get("chat_id"), mid)
+            if key and key in processed_before:
+                continue
+            if source.get("group_title") and not row.get("Группа"):
+                row["Группа"] = source.get("group_title")
+            chat_id = source.get("chat_id")
+        else:
+            chat_id = agent.max_chat_id
+        store_record(
+            agent,
+            "rows",
+            row,
+            author=str(row.get("author") or ""),
+            chat_id=int(chat_id) if chat_id else agent.max_chat_id,
+        )
         added += 1
 
     processed = [str(item) for item in (cfg.get("processed_message_ids") or []) if item]
     for item in pending:
-        mid = str(item.get("message_id") or "")
+        mid = message_key(item.get("chat_id"), item.get("message_id")) or str(item.get("message_id") or "")
         if mid and mid not in processed:
             processed.append(mid)
     cfg = _cfg(agent)
     cfg["processed_message_ids"] = processed[-PROCESSED_LIMIT:]
     if columns:
+        if any(isinstance(row, dict) and row.get("Группа") for row in task_rows(agent)) and "Группа" not in columns:
+            columns = ["Группа", *columns]
         cfg["task_result_columns"] = columns
     _delete_message_images(pending)
     cfg["task_last_collect_at"] = datetime.now(timezone.utc).isoformat()

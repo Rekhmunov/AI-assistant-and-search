@@ -10,9 +10,11 @@ type TaskItem = {
   id: string;
   name: string;
   instruction: string;
+  rules: string;
   columns: string;
   result_columns: string[];
   max_chat_id: number | null;
+  max_chat_ids: number[];
   group_title: string;
   schedule: string;
   time: string;
@@ -27,9 +29,10 @@ type TaskItem = {
 type FormState = {
   name: string;
   instruction: string;
+  rules: string;
   columns: string;
-  max_chat_id: string;
-  group_title: string;
+  chat_ids: string[];
+  group_titles: Record<string, string>;
   schedule: string;
   time: string;
   weekday: string;
@@ -48,9 +51,10 @@ const WEEKDAYS = [
 const emptyForm = (): FormState => ({
   name: "",
   instruction: "",
+  rules: "",
   columns: "",
-  max_chat_id: "",
-  group_title: "",
+  chat_ids: [],
+  group_titles: {},
   schedule: "manual",
   time: "18:00",
   weekday: "fri",
@@ -98,9 +102,12 @@ export function TasksSettingsPanel({ threadId }: { threadId: string }) {
       const body = {
         name: form.name.trim(),
         instruction: form.instruction.trim(),
+        rules: form.rules.trim(),
         columns: form.columns.trim(),
-        max_chat_id: form.max_chat_id,
-        group_title: form.group_title,
+        groups: form.chat_ids.map((chatId) => ({
+          chat_id: Number(chatId),
+          title: form.group_titles[chatId] || "Группа MAX",
+        })),
         schedule: form.schedule,
         time: form.time,
         weekday: form.weekday,
@@ -206,9 +213,15 @@ export function TasksSettingsPanel({ threadId }: { threadId: string }) {
               ? {
                   name: editing.name,
                   instruction: editing.instruction,
+                  rules: editing.rules || "",
                   columns: editing.columns,
-                  max_chat_id: editing.max_chat_id != null ? String(editing.max_chat_id) : "",
-                  group_title: editing.group_title,
+                  chat_ids: (editing.max_chat_ids?.length ? editing.max_chat_ids : editing.max_chat_id != null ? [editing.max_chat_id] : []).map(String),
+                  group_titles: Object.fromEntries(
+                    (editing.max_chat_ids?.length ? editing.max_chat_ids : editing.max_chat_id != null ? [editing.max_chat_id] : []).map((chatId) => [
+                      String(chatId),
+                      editing.group_title,
+                    ]),
+                  ),
                   schedule: editing.schedule,
                   time: editing.time,
                   weekday: editing.weekday,
@@ -339,7 +352,7 @@ function TaskForm({
     };
   }, [threadId, token]);
 
-  const canSave = form.instruction.trim().length > 0 && Boolean(form.max_chat_id);
+  const canSave = form.instruction.trim().length > 0 && form.chat_ids.length > 0;
 
   return (
     <div className="rm-form-card">
@@ -348,44 +361,58 @@ function TaskForm({
         <input className="rm-input" value={form.name} onChange={(e) => patch({ name: e.target.value })} placeholder="Например: Остатки на складе" />
       </div>
       <div className="rm-field">
-        <label className="rm-label">Группа MAX</label>
+        <label className="rm-label">Группы MAX</label>
         {groups.length > 0 ? (
-          <select
-            className="rm-select"
-            value={form.max_chat_id}
-            onChange={(e) => {
-              const group = groups.find((item) => String(item.chat_id) === e.target.value);
-              patch({ max_chat_id: e.target.value, group_title: group?.title || "" });
-            }}
-          >
-            <option value="">Выберите группу</option>
-            {groups.map((group) => (
-              <option key={group.chat_id} value={String(group.chat_id)}>
-                {group.title}
-              </option>
-            ))}
-          </select>
+          <div className="rm-radio-group">
+            {groups.map((group) => {
+              const chatId = String(group.chat_id);
+              const checked = form.chat_ids.includes(chatId);
+              return (
+                <label className="rm-radio" key={group.chat_id}>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => {
+                      const chat_ids = checked ? form.chat_ids.filter((id) => id !== chatId) : [...form.chat_ids, chatId];
+                      patch({ chat_ids, group_titles: { ...form.group_titles, [chatId]: group.title } });
+                    }}
+                  />
+                  {group.title}
+                </label>
+              );
+            })}
+          </div>
         ) : (
           <div className="rm-empty-hint">{hint || "Проверяем группы, где вы и бот администраторы…"}</div>
         )}
       </div>
       <div className="rm-field">
-        <label className="rm-label">Поручение</label>
+        <label className="rm-label">Что собрать</label>
         <textarea
           className="rm-textarea"
-          rows={4}
+          rows={3}
           value={form.instruction}
           onChange={(e) => patch({ instruction: e.target.value })}
-          placeholder="Например: из ответов фирм, в том числе с фото, забирай остатки и заноси в таблицу: фирма, позиция, количество."
+          placeholder="Например: со всех выбранных групп собери остатки в одну таблицу."
         />
       </div>
       <div className="rm-field">
-        <label className="rm-label">Колонки, если нужны</label>
+        <label className="rm-label">Как читать и что записывать</label>
+        <textarea
+          className="rm-textarea"
+          rows={4}
+          value={form.rules}
+          onChange={(e) => patch({ rules: e.target.value })}
+          placeholder="Например: на фото бывают белая и бежевая микрофибра и разные юрлица. Каждую позицию пиши отдельной строкой: юрлицо, товар, цвет, количество. Если группа пишет текстом, бери те же поля из текста."
+        />
+      </div>
+      <div className="rm-field">
+        <label className="rm-label">Колонки таблицы</label>
         <input
           className="rm-input"
           value={form.columns}
           onChange={(e) => patch({ columns: e.target.value })}
-          placeholder="Фирма, позиция, количество"
+          placeholder="Юрлицо, товар, цвет, количество"
         />
       </div>
       <div className="rm-field">

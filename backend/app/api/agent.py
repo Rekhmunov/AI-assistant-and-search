@@ -1801,6 +1801,24 @@ async def delete_reminder(
     return {"ok": True}
 
 
+def _parse_task_groups(body: dict) -> list[dict]:
+    raw_groups = body.get("groups")
+    groups: list[dict] = []
+    if isinstance(raw_groups, list):
+        for item in raw_groups:
+            if not isinstance(item, dict):
+                continue
+            chat_id = _parse_max_chat_id(item.get("chat_id"))
+            if not chat_id or any(int(group["chat_id"]) == chat_id for group in groups):
+                continue
+            groups.append({"chat_id": chat_id, "title": str(item.get("title") or "Группа MAX").strip()[:120]})
+    if not groups:
+        chat_id = _parse_max_chat_id(body.get("max_chat_id"))
+        if chat_id:
+            groups.append({"chat_id": chat_id, "title": str(body.get("group_title") or "Группа MAX").strip()[:120]})
+    return groups[:20]
+
+
 def _task_out(agent: "AgentInstance") -> dict:
     from app.services.agent.group_tasks import pending_messages, task_rows
 
@@ -1817,7 +1835,9 @@ def _task_out(agent: "AgentInstance") -> dict:
         "columns": cfg.get("task_columns") or "",
         "result_columns": columns,
         "max_chat_id": agent.max_chat_id,
+        "max_chat_ids": (cfg.get("max_chat_ids") or ([agent.max_chat_id] if agent.max_chat_id else [])),
         "group_title": cfg.get("group_title") or "",
+        "rules": cfg.get("task_rules") or "",
         "schedule": cfg.get("task_schedule") or "manual",
         "time": cfg.get("task_time") or "18:00",
         "weekday": cfg.get("task_weekday") or "fri",
@@ -1914,10 +1934,13 @@ async def create_task(
     instruction = str(body.get("instruction") or "").strip()
     if not instruction:
         raise HTTPException(status_code=422, detail="Напишите, что поручить агенту.")
-    max_chat_id = _parse_max_chat_id(body.get("max_chat_id"))
-    if not max_chat_id:
-        raise HTTPException(status_code=422, detail="Выберите группу.")
-    await _check_group_reminder_ownership(MaxBotService(), user, max_chat_id)
+    groups = _parse_task_groups(body)
+    if not groups:
+        raise HTTPException(status_code=422, detail="Выберите хотя бы одну группу.")
+    bot = MaxBotService()
+    for group in groups:
+        await _check_group_reminder_ownership(bot, user, int(group["chat_id"]))
+    max_chat_id = int(groups[0]["chat_id"])
 
     seq = await next_agent_seq(db, user.id)
     sub_thread = await create_thread(
@@ -1933,12 +1956,15 @@ async def create_task(
         "parent_hub_id": str(hub_agent.id),
         "task_name": str(body.get("name") or "").strip()[:60],
         "task_instruction": instruction[:INSTRUCTION_LIMIT],
+        "task_rules": str(body.get("rules") or "").strip()[:INSTRUCTION_LIMIT],
         "task_columns": str(body.get("columns") or "").strip()[:300],
+        "max_chat_ids": [int(group["chat_id"]) for group in groups],
+        "group_titles": {str(group["chat_id"]): str(group["title"])[:120] for group in groups},
         "task_schedule": str(body.get("schedule") or "manual"),
         "task_time": str(body.get("time") or "18:00"),
         "task_weekday": str(body.get("weekday") or "fri"),
         "timezone": _validate_reminder_timezone(str(body.get("timezone") or "Europe/Moscow")),
-        "group_title": str(body.get("group_title") or "").strip()[:120],
+        "group_title": ", ".join(str(group["title"]) for group in groups)[:240],
         "message_buffer": [],
         "processed_message_ids": [],
     }
@@ -1996,6 +2022,8 @@ async def update_task(
         agent.instruction_text = cfg["task_instruction"]
     if "columns" in body:
         cfg["task_columns"] = str(body.get("columns") or "").strip()[:300]
+    if "rules" in body:
+        cfg["task_rules"] = str(body.get("rules") or "").strip()[:INSTRUCTION_LIMIT]
     if "schedule" in body:
         cfg["task_schedule"] = str(body.get("schedule") or "manual")
     if "time" in body:
@@ -2004,13 +2032,17 @@ async def update_task(
         cfg["task_weekday"] = str(body.get("weekday") or "fri")
     if "timezone" in body:
         cfg["timezone"] = _validate_reminder_timezone(str(body.get("timezone") or "Europe/Moscow"))
-    if "max_chat_id" in body:
-        max_chat_id = _parse_max_chat_id(body.get("max_chat_id"))
-        if not max_chat_id:
-            raise HTTPException(status_code=422, detail="Выберите группу.")
-        await _check_group_reminder_ownership(MaxBotService(), user, max_chat_id)
-        agent.max_chat_id = max_chat_id
-        cfg["group_title"] = str(body.get("group_title") or cfg.get("group_title") or "").strip()[:120]
+    if "groups" in body or "max_chat_id" in body:
+        groups = _parse_task_groups(body)
+        if not groups:
+            raise HTTPException(status_code=422, detail="Выберите хотя бы одну группу.")
+        bot = MaxBotService()
+        for group in groups:
+            await _check_group_reminder_ownership(bot, user, int(group["chat_id"]))
+        agent.max_chat_id = int(groups[0]["chat_id"])
+        cfg["max_chat_ids"] = [int(group["chat_id"]) for group in groups]
+        cfg["group_titles"] = {str(group["chat_id"]): str(group["title"])[:120] for group in groups}
+        cfg["group_title"] = ", ".join(str(group["title"]) for group in groups)[:240]
     if "enabled" in body:
         agent.status = AgentStatus.ACTIVE.value if body.get("enabled") else AgentStatus.PAUSED.value
     _apply_task_schedule(cfg)

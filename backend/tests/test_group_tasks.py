@@ -25,6 +25,13 @@ def test_next_task_run_weekly_friday():
     assert next_task_run(schedule="manual", time_hm="18:00", weekday="fri", tz_name="Europe/Moscow", now=now) is None
 
 
+def test_task_matches_any_selected_group():
+    from app.services.agent.group_tasks import task_chat_ids
+
+    agent = SimpleNamespace(max_chat_id=10, config={"max_chat_ids": [10, 20]})
+    assert task_chat_ids(agent) == [10, 20]
+
+
 def test_image_only_message_is_kept():
     agent = SimpleNamespace(config={})
     saved = append_task_message(
